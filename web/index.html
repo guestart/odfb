@@ -1,0 +1,755 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Oracle AI Database 26ai · 九大设计目标 Demo 导览</title>
+<style>
+  :root{
+    --bg:#0d1424; --panel:#141e33; --panel2:#1a2740; --line:#293857;
+    --ink:#e8eef8; --muted:#94a7c4; --red:#f44336; --redsoft:#3a1f2b;
+    --teal:#2dd4bf; --tealsoft:#123a39; --amber:#fbbf24; --blue:#60a5fa;
+    --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
+    --sans:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);line-height:1.65}
+  a{color:var(--blue);text-decoration:none}a:hover{text-decoration:underline}
+  .wrap{max-width:1360px;margin:0 auto;padding:0 24px 80px}
+
+  header.hero{padding:44px 0 28px;border-bottom:1px solid var(--line);
+    background:radial-gradient(900px 300px at 85% -40%,rgba(244,67,54,.16),transparent 70%)}
+  .kicker{display:inline-flex;align-items:center;gap:8px;font-size:12px;letter-spacing:.14em;
+    text-transform:uppercase;color:var(--red);font-weight:700}
+  .kicker::before{content:"";width:22px;height:2px;background:var(--red)}
+  h1{font-size:clamp(28px,4vw,44px);line-height:1.18;margin:12px 0 10px;letter-spacing:-.02em}
+  h1 span{color:var(--red)}
+  .sub{color:var(--muted);font-size:16px;max-width:920px;margin:0 0 18px}
+  .badges{display:flex;flex-wrap:wrap;gap:8px}
+  .badge{background:var(--panel2);border:1px solid var(--line);border-radius:999px;
+    padding:5px 12px;font-size:12px;color:var(--muted)}
+  .badge b{color:var(--ink)}
+
+  .grid-overview{display:grid;grid-template-columns:1.35fr .65fr;gap:18px;margin:26px 0 12px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px 22px}
+  .card h2,.card h3{margin:0 0 10px;font-size:17px}
+  .eyebrow{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);font-weight:700;margin-bottom:6px}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+  .chip{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:7px 11px;font-size:12px}
+  .chip b{color:var(--teal);font-family:var(--mono)}
+  svg{width:100%;height:auto;display:block}
+  .nodeLabel{font:600 12px var(--sans);fill:#e8eef8}
+  .nodeSub{font:11px var(--mono);fill:#94a7c4}
+  .edge{stroke:#3b5278;stroke-width:1.5;fill:none}
+
+  .toolbar{position:sticky;top:0;z-index:30;background:rgba(13,20,36,.94);
+    backdrop-filter:blur(8px);border-bottom:1px solid var(--line);padding:12px 0;margin-bottom:22px}
+  .toolrow{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .tabs{display:flex;gap:6px;flex-wrap:wrap;flex:1}
+  .tab{cursor:pointer;border:1px solid var(--line);background:var(--panel);color:var(--muted);
+    border-radius:9px;padding:7px 12px;font-size:13px;font-weight:600;transition:.15s;white-space:nowrap}
+  .tab:hover{border-color:#4a628e;color:var(--ink)}
+  .tab.active{background:var(--red);border-color:var(--red);color:#fff}
+  .tab.done::after{content:" ✓";color:var(--teal)}
+  .tab.active.done::after{color:#fff}
+  .search{background:var(--panel);border:1px solid var(--line);color:var(--ink);
+    border-radius:9px;padding:8px 12px;font-size:13px;width:210px;outline:none}
+  .search:focus{border-color:var(--blue)}
+  .progress{font-size:12px;color:var(--muted);white-space:nowrap}
+  .progress b{color:var(--teal);font-family:var(--mono)}
+
+  .topic-head{display:flex;justify-content:space-between;align-items:flex-start;gap:20px;flex-wrap:wrap;margin-bottom:18px}
+  .topic-num{font:700 13px var(--mono);color:var(--red);letter-spacing:.08em}
+  .topic-head h2{font-size:clamp(22px,3vw,30px);margin:4px 0 8px;letter-spacing:-.01em}
+  .topic-head p{margin:0;color:var(--muted);max-width:820px}
+  .doc-link{display:inline-flex;align-items:center;gap:6px;font-size:12px;background:var(--panel2);
+    border:1px solid var(--line);border-radius:8px;padding:7px 11px;white-space:nowrap}
+  .section-label{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);
+    font-weight:700;margin:22px 0 9px;display:flex;align-items:center;gap:8px}
+  .section-label::after{content:"";flex:1;height:1px;background:var(--line)}
+  .problem{background:linear-gradient(90deg,rgba(96,165,250,.08),transparent);
+    border-left:3px solid var(--blue);padding:12px 16px;border-radius:0 10px 10px 0;color:#cddcf2}
+
+  .compare{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  @media(max-width:900px){.compare,.grid-overview{grid-template-columns:1fr}}
+  .codebox{border-radius:12px;overflow:hidden;border:1px solid var(--line);background:#0f182a}
+  .codebox.bad{border-color:#5c3140}.codebox.good{border-color:#1d5b57}
+  .codehead{display:flex;justify-content:space-between;align-items:center;gap:8px;
+    padding:10px 14px;font-size:13px;font-weight:700}
+  .codebox.bad .codehead{background:var(--redsoft);color:#ffb3b3}
+  .codebox.good .codehead{background:var(--tealsoft);color:#8ef2e5}
+  .codehead .tag{font:700 10px var(--mono);padding:2px 7px;border-radius:5px;letter-spacing:.08em}
+  .codebox.bad .tag{background:rgba(244,67,54,.25)}
+  .codebox.good .tag{background:rgba(45,212,191,.2)}
+  .codehead .actions{display:flex;gap:6px;align-items:center}
+  .copy{cursor:pointer;background:transparent;border:1px solid currentColor;opacity:.65;
+    border-radius:5px;padding:2px 7px;font-size:11px;color:inherit}
+  .copy:hover{opacity:1}
+  pre{margin:0;padding:14px 16px;overflow:auto;font:12.5px/1.62 var(--mono);color:#dbe6f7;max-height:430px}
+  .kw{color:#c792ea}.str{color:#a5d6a7}.num{color:#f78c6c}.cm{color:#7089b0;font-style:italic}
+  .fn{color:#82aaff}
+
+  .metrics{display:grid;gap:10px}
+  .metric{background:var(--panel);border:1px solid var(--line);border-radius:11px;padding:12px 16px}
+  .metric-top{display:flex;justify-content:space-between;gap:12px;font-size:13px;flex-wrap:wrap}
+  .metric-top .m-name{font-weight:700}
+  .metric-top .m-val{font-family:var(--mono);font-size:12px}
+  .m-val .before{color:#ff9b9b}.m-val .after{color:var(--teal)}
+  .bars{display:grid;gap:5px;margin-top:9px}
+  .bar-row{display:flex;align-items:center;gap:10px;font-size:11px;color:var(--muted)}
+  .bar-row .lbl{width:42px;flex:none;font-family:var(--mono)}
+  .bar-track{flex:1;height:9px;background:var(--panel2);border-radius:99px;overflow:hidden}
+  .bar-fill{height:100%;border-radius:99px;transition:width .5s}
+  .bar-fill.b{background:linear-gradient(90deg,#f44336,#fb7185)}
+  .bar-fill.g{background:linear-gradient(90deg,#14b8a6,#2dd4bf)}
+  .metric-note{margin-top:7px;font-size:12px;color:var(--muted)}
+
+  .runbox{background:#0f182a;border:1px solid var(--line);border-radius:11px;padding:14px 16px;
+    font:12.5px/1.7 var(--mono);color:#cfe0f7;overflow:auto}
+  .runbox .prompt{color:var(--teal);user-select:none}
+  .takeaway{margin-top:16px;background:rgba(45,212,191,.07);border:1px solid rgba(45,212,191,.28);
+    border-radius:11px;padding:14px 18px;font-size:14px}
+  .takeaway b{color:var(--teal)}
+  .priv{font-size:12px;color:var(--muted);margin-top:12px}
+  .navbottom{display:flex;justify-content:space-between;gap:10px;margin-top:26px}
+  .navbottom button{cursor:pointer;background:var(--panel);border:1px solid var(--line);
+    color:var(--ink);border-radius:9px;padding:10px 16px;font-size:13px;font-weight:600}
+  .navbottom button:hover{border-color:var(--blue)}
+  table{width:100%;border-collapse:collapse;font-size:13px;margin-top:10px}
+  th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{color:var(--muted);font-size:11px;letter-spacing:.08em;text-transform:uppercase}
+  .script-pill{font:11px var(--mono);background:var(--panel2);border:1px solid var(--line);
+    border-radius:6px;padding:2px 7px;color:var(--blue);white-space:nowrap}
+  .hidden{display:none!important}
+  footer{margin-top:44px;padding-top:20px;border-top:1px solid var(--line);color:var(--muted);font-size:12px}
+  @media print{.toolbar,.navbottom,.copy,.search{display:none!important}body{background:#fff;color:#111}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="hero">
+  <div class="kicker">Oracle AI Database 26ai · Design Basics</div>
+  <h1>九大<span>设计目标</span> · 可运行 Demo 导览</h1>
+  <p class="sub">围绕统一的<strong>电商零售订单</strong>业务，把官方文档中的 9 个设计原则做成「反例 vs 正例」对照实验。每个主题都包含真实可执行 SQL、执行计划/指标验证方式与预期结果。</p>
+  <div class="badges">
+    <span class="badge"><b>9</b> 个主题 / 10+ 脚本</span>
+    <span class="badge">统一零售场景 · 确定性种子数据</span>
+    <span class="badge">纯离线单页 · 无需网络</span>
+    <span class="badge"><a href="https://docs.oracle.com/en/database/oracle/oracle-database/26/adfns/design_basics.html" target="_blank" rel="noopener">官方文档原文 ↗</a></span>
+  </div>
+</header>
+
+<section class="grid-overview">
+  <div class="card">
+    <div class="eyebrow">统一业务数据模型</div>
+    <h2>一套零售数据，串起九个设计维度</h2>
+    <svg viewBox="0 0 760 250" role="img" aria-label="电商零售数据模型图">
+      <defs>
+        <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M0 0 L10 5 L0 10 z" fill="#4b648e"/>
+        </marker>
+      </defs>
+      <rect x="20" y="22" width="160" height="62" rx="10" fill="#1a2740" stroke="#3b5278"/>
+      <text class="nodeLabel" x="34" y="47">DEMO_CUSTOMERS</text>
+      <text class="nodeSub" x="34" y="68">2,000 行 · PII / JSON</text>
+
+      <rect x="20" y="160" width="160" height="62" rx="10" fill="#1a2740" stroke="#3b5278"/>
+      <text class="nodeLabel" x="34" y="185">DEMO_PRODUCTS</text>
+      <text class="nodeSub" x="34" y="206">50 行 · 库存 50 行</text>
+
+      <rect x="260" y="90" width="180" height="72" rx="10" fill="#24314d" stroke="#f44336"/>
+      <text class="nodeLabel" x="276" y="117">DEMO_ORDERS / ITEMS</text>
+      <text class="nodeSub" x="276" y="139">20,000 / 40,000 行 · OLTP</text>
+
+      <rect x="520" y="22" width="210" height="62" rx="10" fill="#123a39" stroke="#2dd4bf"/>
+      <text class="nodeLabel" x="536" y="47">DEMO_SALES / _PART</text>
+      <text class="nodeSub" x="536" y="68">200,000 行 · INTERVAL 月分区</text>
+
+      <rect x="520" y="160" width="210" height="62" rx="10" fill="#1a2740" stroke="#60a5fa"/>
+      <text class="nodeLabel" x="536" y="185">PRICE_HISTORY / TEMPORAL</text>
+      <text class="nodeSub" x="536" y="206">300 行 · 有效时间维度</text>
+
+      <path class="edge" d="M180 53 L260 112" marker-end="url(#arr)"/>
+      <path class="edge" d="M180 191 L260 140" marker-end="url(#arr)"/>
+      <path class="edge" d="M440 115 L520 60" marker-end="url(#arr)"/>
+      <path class="edge" d="M440 140 L520 188" marker-end="url(#arr)"/>
+      <text class="nodeSub" x="458" y="96">ETL</text>
+      <text class="nodeSub" x="452" y="172">版本</text>
+    </svg>
+  </div>
+  <div class="card">
+    <div class="eyebrow">演示方式</div>
+    <h2>每个主题 3 步</h2>
+    <ol style="padding-left:20px;margin:0;color:#cddcf2">
+      <li>展示<strong>反例</strong>：常见但会拖垮性能/扩展性的写法</li>
+      <li>给出<strong>正例</strong>：利用 Oracle 设计能力的实现</li>
+      <li>用<strong>内存真实执行计划</strong>（<code>DBMS_XPLAN.DISPLAY_CURSOR</code> + <code>ALLSTATS LAST</code>）、基准计时、数据字典视图<strong>量化验证</strong></li>
+    </ol>
+    <p style="margin:10px 0 0;font-size:12px;color:var(--muted)">先真实执行 SQL（带 <code>GATHER_PLAN_STATISTICS</code> / <code>statistics_level=ALL</code>），再从共享池游标缓存读取 A-Rows、Starts、A-Time、Buffers；不使用只给估算值的 <code>EXPLAIN PLAN FOR</code>。</p>
+    <div class="chips">
+      <span class="chip">会话设置 <b>SET SERVEROUTPUT ON</b></span>
+      <span class="chip">基准过程 <b>demo_bench_count</b></span>
+      <span class="chip">清理 <b>99_cleanup.sql</b></span>
+    </div>
+  </div>
+</section>
+
+<div class="toolbar">
+  <div class="toolrow">
+    <div class="tabs" id="tabs"></div>
+    <input class="search" id="search" placeholder="搜索主题 / 关键字…" aria-label="搜索主题">
+    <span class="progress">已浏览 <b id="doneCount">0</b>/9</span>
+  </div>
+</div>
+
+<div id="view"></div>
+
+<div class="navbottom">
+  <button id="prevBtn">← 上一主题</button>
+  <button id="nextBtn">下一主题 →</button>
+</div>
+
+<section class="card" style="margin-top:34px">
+  <div class="eyebrow">附录 A</div>
+  <h2>权限矩阵：哪些能直接跑，哪些需要 DBA</h2>
+  <table>
+    <thead><tr><th>能力</th><th>所需权限</th><th>无权限时的回退</th></tr></thead>
+    <tbody>
+      <tr><td>建表 / 索引 / UDF / ADT / MV</td><td><code>CONNECT, RESOURCE, CREATE MATERIALIZED VIEW</code></td><td>—</td></tr>
+      <tr><td>VPD 行级安全</td><td><code>EXECUTE ON DBMS_RLS</code></td><td><code>DEMO_ORDERS_SECURE</code> 安全视图</td></tr>
+      <tr><td>Data Redaction 列脱敏</td><td><code>EXECUTE ON DBMS_REDACT</code> + <code>ADMINISTER REDACTION POLICY</code></td><td><code>DEMO_CUSTOMERS_MASKED</code> 脱敏视图</td></tr>
+      <tr><td>统一审计（26ai 唯一支持）</td><td><code>CREATE AUDIT POLICY</code> / <code>AUDIT_VIEWER</code></td><td>跳过审计小节</td></tr>
+      <tr><td>内存真实执行计划 <code>DISPLAY_CURSOR</code> / SQL Trace</td><td><code>SELECT_CATALOG_ROLE</code>（读 <code>V$SQL_PLAN</code>/<code>V$SQL_PLAN_STATISTICS_ALL</code>/<code>V$SQL</code>/<code>V$SESSION</code>）；Trace 自身会话需 <code>DBMS_SESSION</code></td><td>无 <code>V$*</code> 权限时退回 <code>EXPLAIN PLAN FOR</code> + <code>DBMS_XPLAN.DISPLAY</code>（仅估算值）</td></tr>
+      <tr><td>Oracle Text 域索引 / 外部过程 C</td><td><code>CTXSYS.CONTEXT</code> / <code>CREATE LIBRARY</code></td><td>可选独立实验，可跳过</td></tr>
+      <tr><td>Application Continuity / TDE / FBA / HM</td><td>DBA 级</td><td>脚本内给出完整 DBA 片段与预期效果</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section class="card" style="margin-top:18px">
+  <div class="eyebrow">附录 B · 演示剧本</div>
+  <h2>9 场 Demo 的「三句话讲法」</h2>
+  <table>
+    <thead><tr><th style="width:90px">场次</th><th>一句话主线</th></tr></thead>
+    <tbody>
+      <tr><td>01 性能</td><td>性能是设计出来的：函数谓词改范围谓词 + 复合索引，全扫 20,000 行 → 索引约 55 行；相关子查询 → 窗口函数一次扫描。</td></tr>
+      <tr><td>02 扩展</td><td>并发增长先崩共享池：300 条字面量 → 1 条绑定 SQL；INTERVAL 分区 + 裁剪 + 并行让数据量线性增长。</td></tr>
+      <tr><td>03 可扩展</td><td>契约与实现分离：换 TYPE BODY / UDF / C 共享库，调用方 SQL 零改动；区分前向兼容与可扩展。</td></tr>
+      <tr><td>04 安全</td><td>纵深防御：列级权限 + 绑定变量 + VPD + Redaction + 26ai 统一审计，同一 SQL 不同人看到不同数据。</td></tr>
+      <tr><td>05 可用性</td><td>可靠性（锁与保存点）、可恢复性（Flashback）、及时检测（巡检/HM）、连续运行（AC/TAC）。</td></tr>
+      <tr><td>06 可移植</td><td>PL/SQL 跨 OS/语言一致但不跨厂商；用稳定 API 包把 <code>SYSDATE</code>/<code>SEQUENCE</code> 关在门后。</td></tr>
+      <tr><td>07 可诊断</td><td>MODULE/ACTION 埋点 + SQL Trace + 库外 ADR + DML 错误日志，让故障可复现、可打包。</td></tr>
+      <tr><td>08 特殊环境</td><td>OLTP 与 DW 方向相反：3NF/少索引/归档 vs 星型/位图/派生字段/批量 ETL，用同一数据对照。</td></tr>
+      <tr><td>09 特殊场景</td><td>解析函数算最新、MV+查询重写透明加速、分区裁剪与瞬时清理、Temporal Validity 管业务生效期。</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<footer>
+  基于 Oracle AI Database 26ai 官方文档 <em>Database Development Fundamentals → Design Basics</em> 设计。指标条形图为<strong>量级示意</strong>，实际数值请以运行环境的 <code>DBMS_XPLAN</code> 与 <code>DBMS_UTILITY.GET_TIME</code> 输出为准。
+</footer>
+</div>
+
+<script>
+const DOC = 'https://docs.oracle.com/en/database/oracle/oracle-database/26/adfns/design_basics.html#';
+const TOPICS = [
+{
+  id:'performance', num:'01', title:'Design for Performance', zh:'为性能而设计',
+  anchor:'GUID-793C08D9-DD84-4FC3-AA5B-79D7C576C599', script:'sql/01_performance.sql',
+  doc:'性能的关键是设计而非调优。调优无法弥补糟糕的数据模型与查询设计。',
+  problem:'报表「查询当天订单」与「每个客户最近一次下单」：先定义 SLA（单次 < 5 ms，一致读 < 100），再设计表、索引与查询形态。',
+  badTitle:'反例：函数包裹索引列 + 相关子查询',
+  badCode:`-- ① TO_CHAR 使 order_date 上的普通 B-tree 索引失效
+SELECT /*+ GATHER_PLAN_STATISTICS */ COUNT(*) FROM demo_orders
+ WHERE TO_CHAR(order_date,'YYYY-MM-DD') = TO_CHAR(SYSDATE,'YYYY-MM-DD');
+-- 真实执行后从内存游标读取计划（A-Rows / Buffers）
+SELECT * FROM TABLE(DBMS_XPLAN.DISPLAY_CURSOR(
+  NULL, NULL, 'ALLSTATS LAST +PEEKED_BINDS +PREDICATE +COST'));
+-- 预期：TABLE ACCESS FULL DEMO_ORDERS，A-Rows≈55 但 Buffers 高
+
+-- ② 对 2,000 个客户逐行执行 MAX() 子查询
+SELECT c.cust_id,
+       (SELECT MAX(o.order_date) FROM demo_orders o
+         WHERE o.cust_id = c.cust_id) AS last_order_date
+FROM   demo_customers c;`,
+  goodTitle:'正例：SARGable 谓词 + 复合索引 + 集合化',
+  goodCode:`-- ① 半开区间范围谓词 + 支撑索引
+CREATE INDEX demo_ix_orders_dt ON demo_orders(order_date, cust_id);
+CREATE INDEX demo_ix_orders_cust_dt ON demo_orders(cust_id, order_date DESC);
+
+SELECT /*+ GATHER_PLAN_STATISTICS */ COUNT(*) FROM demo_orders
+ WHERE order_date >= TRUNC(SYSDATE)
+   AND order_date <  TRUNC(SYSDATE) + 1;
+SELECT * FROM TABLE(DBMS_XPLAN.DISPLAY_CURSOR(
+  NULL, NULL, 'ALLSTATS LAST +PEEKED_BINDS +PREDICATE +COST'));
+-- 预期：INDEX RANGE SCAN，A-Rows≈55，Buffers 大幅降低
+-- 遗留 SQL 不能改时：CREATE INDEX ... (TO_CHAR(order_date,'YYYY-MM-DD'));
+
+-- ② 单次扫描 + 解析函数求最新记录
+SELECT cust_id, last_order_date FROM (
+  SELECT o.cust_id,
+         MAX(o.order_date) OVER (PARTITION BY o.cust_id) last_order_date,
+         ROW_NUMBER() OVER (PARTITION BY o.cust_id
+                            ORDER BY o.order_date DESC, o.order_id DESC) rn
+  FROM demo_orders o
+) WHERE rn = 1;`,
+  verify:[
+    {name:'当天订单查询扫描行数', before:'~20,000 行（FTS）', after:'~55 行（索引范围扫描）', b:100, g:6, note:'DISPLAY_CURSOR(ALLSTATS LAST) 的 A-Rows / Buffers 验证真实访问路径'},
+    {name:'各客户最新订单（循环次数）', before:'2,000 次相关子查询', after:'1 次表扫描 + WINDOW SORT', b:95, g:18, note:'demo_bench_count 重复 5 次取平均'}
+  ],
+  run:`SQL> @sql/00_setup.sql\nSQL> @sql/01_performance.sql`,
+  takeaway:'把 SLA 与基准写进设计；让谓词可索引（SARGable），用集合/窗口思维替代逐行子查询；规范化先行，反规范化只在报表层有意为之。',
+  priv:'仅需建表/索引权限'
+},
+{
+  id:'scalability', num:'02', title:'Design for Scalability', zh:'为可伸缩性而设计',
+  anchor:'GUID-A2E72586-8DC3-4CBF-BC28-ED55C9BAE414', script:'sql/02_scalability.sql',
+  doc:'负载（数据量、用户数）增长时仍能保持良好性能：基准策略、绑定变量、共享服务器、集群、分区与并行操作。',
+  problem:'订单查询并发从 100 涨到 10,000，销售明细从 20 万涨到 2 亿行：共享池、单表扫描与连接方式将成为瓶颈。',
+  badTitle:'反例：字面量拼接导致硬解析风暴',
+  badCode:`-- 300 次执行产生 300 条不同的 SQL_ID
+BEGIN
+  DBMS_APPLICATION_INFO.SET_MODULE('DEMO_SCALABILITY','LITERAL_SQL');
+  FOR i IN 1 .. 300 LOOP
+    EXECUTE IMMEDIATE
+      'SELECT COUNT(*) FROM demo_orders WHERE cust_id = ' || i INTO v_cnt;
+  END LOOP;
+END;
+/
+-- V$SQL 按 MODULE 统计：DISTINCT SQL_ID ≈ 300
+-- 未分区的大表按 channel 过滤 -> PARTITION RANGE ALL`,
+  goodTitle:'正例：绑定变量 + INTERVAL 分区裁剪 + 并行',
+  goodCode:`-- ① 一次解析、多次软解析：仅 1 条 SQL_ID
+FOR i IN 1 .. 300 LOOP
+  EXECUTE IMMEDIATE
+    'SELECT COUNT(*) FROM demo_orders WHERE cust_id = :b'
+    INTO v_cnt USING i;
+END LOOP;
+
+-- ② 按月自动扩展分区 + 查询裁剪
+CREATE TABLE demo_sales_part (...)
+PARTITION BY RANGE (sale_date)
+INTERVAL (NUMTOYMINTERVAL(1,'MONTH'))
+(PARTITION p_init VALUES LESS THAN (DATE '2025-01-01'));
+
+SELECT /*+ GATHER_PLAN_STATISTICS */ SUM(amount) FROM demo_sales_part
+ WHERE sale_date >= TRUNC(SYSDATE,'MM')
+   AND sale_date <  ADD_MONTHS(TRUNC(SYSDATE,'MM'),1);
+SELECT * FROM TABLE(DBMS_XPLAN.DISPLAY_CURSOR(
+  NULL, NULL, 'ALLSTATS LAST +PREDICATE +COST +PARTITION'));
+-- 预期：PARTITION RANGE SINGLE (PSTART = PSTOP)
+
+-- ③ 大扫描并行：PX COORDINATOR / PX BLOCK ITERATOR
+SELECT /*+ PARALLEL(4) */ region, SUM(amount)
+FROM   demo_sales_part GROUP BY region;`,
+  verify:[
+    {name:'300 次查询产生的 SQL_ID 数', before:'300（硬解析）', after:'1（共享游标）', b:100, g:4, note:'V$SQL 按 MODULE/ACTION 分组计数'},
+    {name:'月度报表访问的分区数', before:'~24（全表）', after:'1（分区裁剪）', b:100, g:6, note:'DISPLAY_CURSOR(... +PARTITION) 看真实 PSTART/PSTOP 与 A-Rows'}
+  ],
+  run:`SQL> @sql/02_scalability.sql\n-- DBA 补充：shared_servers / DRCP / RAC srvctl 片段见脚本 F 节`,
+  takeaway:'绑定变量守住共享池；按自然生命周期自动分区 + 裁剪守住大表；大扫描才用并行；高连接数用共享服务器/DRCP，多节点用 RAC 服务。',
+  priv:'主体无需 DBA；F 节共享服务器/DRCP/RAC 需 DBA'
+},
+{
+  id:'extensibility', num:'03', title:'Design for Extensibility', zh:'为可扩展性而设计',
+  anchor:'GUID-80416063-050F-45A8-8B7B-249303D3592F', script:'sql/03_extensibility.sql',
+  doc:'以最小改动容纳未来增长：Data Cartridges、External Procedures、用户自定义函数/聚合函数、对象关系特性（ADT）。',
+  problem:'业务规则会变（汇率、会员折扣、定价算法、新字段），如何让新增能力不影响既有调用方？同时分清「前向兼容」与「可扩展」。',
+  badTitle:'概念辨析：前向兼容 ≠ 可扩展',
+  badCode:`-- v1 应用只认识 $.sku；v2 数据新增 $.bundle / $.gift
+SELECT cust_id,
+       JSON_VALUE(payload,'$.sku' RETURNING VARCHAR2(30)) sku
+FROM   demo_customers;
+-- 旧版忽略新字段照常工作 => 前向兼容（无需升级）
+
+-- 若把汇率/折扣规则硬编码在每一条报表 SQL 里：
+SELECT order_id, amount * 0.90 FROM demo_orders WHERE tier = 'GOLD';
+-- 新增 VIP 档或改汇率时必须改动所有调用方 => 可扩展性差`,
+  goodTitle:'正例：契约稳定，只演进实现体（4 大机制）',
+  goodCode:`-- ① ADT：只换 TYPE BODY（USD->CNY 7.20 改 7.05），spec 与调用方不变
+CREATE OR REPLACE TYPE BODY demo_money_t IS ... END;
+-- 之后再新增 MEMBER FUNCTION with_tax()，旧方法继续可用
+
+-- ② UDF：签名不变，函数体内新增 VIP 20% 折扣
+CREATE OR REPLACE FUNCTION demo_discount(p_tier VARCHAR2, p_amount NUMBER)
+RETURN NUMBER DETERMINISTIC IS ... END;
+
+-- ③ ODCIAggregate 自定义聚合：像内置函数一样用
+CREATE FUNCTION demo_median(p NUMBER) RETURN NUMBER
+PARALLEL_ENABLE AGGREGATE USING demo_median_impl;
+SELECT region, demo_median(amount) FROM demo_sales GROUP BY region;
+
+-- ④ Data Cartridge：Oracle Text 域索引插入优化器
+CREATE INDEX demo_ix_products_desc ON demo_products(prod_desc)
+  INDEXTYPE IS CTXSYS.CONTEXT;
+SELECT /*+ GATHER_PLAN_STATISTICS */ prod_id FROM demo_products
+ WHERE CONTAINS(prod_desc,'waterproof AND hiking') > 0;
+SELECT * FROM TABLE(DBMS_XPLAN.DISPLAY_CURSOR(
+  NULL, NULL, 'ALLSTATS LAST +PEEKED_BINDS +PREDICATE +COST'));
+-- 预期：真实计划中命中 DOMAIN INDEX (CTXSYS.CONTEXT)
+
+-- ⑤ External Procedures：只重编译 C 共享库，SQL 调用规范不变`,
+  verify:[
+    {name:'升级业务规则时需改动的调用方 SQL', before:'全部报表与过程', after:'0 行', b:90, g:3, note:'换 TYPE BODY / CREATE OR REPLACE FUNCTION / 替换 .so'},
+    {name:'文本检索的计划访问路径', before:'FULL TABLE SCAN + LIKE', after:'DOMAIN INDEX (CTXSYS.CONTEXT)', b:80, g:14, note:'DISPLAY_CURSOR 验证真实执行中命中 DOMAIN INDEX'}
+  ],
+  run:`SQL> @sql/03_extensibility.sql\n-- 可选 C 外部过程：sql/03_extproc_optional/README.md`,
+  takeaway:'尽早预留扩展点；把调用规范（签名/契约）与实现体分离；区分「旧版忽略新数据（前向兼容）」与「旧版可低成本升级（可扩展）」。',
+  priv:'ADT/UDF/UDAF 无需额外授权；Text 域索引与外部过程需对应权限'
+},
+{
+  id:'security', num:'04', title:'Design for Security', zh:'为安全而设计',
+  anchor:'GUID-5D58BB0B-4D14-46CC-AC0E-C7FB5F91A2C4', script:'sql/04_security.sql',
+  doc:'安全策略与隐私保护、审计与问责、账户/角色/权限生命周期、在多种计算模型中安全提供服务。',
+  problem:'客服只看本区订单、分析师看不到身份证号、应用杜绝 SQL 注入、所有 PII 访问可追溯。',
+  badTitle:'反例：动态 SQL 字符串拼接（注入）',
+  badCode:`CREATE PROCEDURE demo_insecure_lookup(p_email VARCHAR2) AS
+BEGIN
+  EXECUTE IMMEDIATE
+    'SELECT COUNT(*) FROM demo_customers WHERE email = '''
+    || p_email || '''';
+END;
+/
+EXEC demo_insecure_lookup('x'' OR ''1''=''1');
+-- 拼接结果：WHERE email = 'x' OR '1'='1'
+-- 返回 2,000 行：全表客户数据被绕过鉴权读取`,
+  goodTitle:'正例：绑定变量 + 最小权限 + VPD + Redaction + 统一审计',
+  goodCode:`-- ① 绑定变量：输入永远是数据，不是 SQL 语法
+EXECUTE IMMEDIATE
+  'SELECT COUNT(*) FROM demo_customers WHERE email = :b'
+  INTO v_cnt USING p_email;        -- 注入串返回 0 行
+
+-- ② 列级最小权限（角色分层）
+GRANT SELECT (cust_id,cust_name,email,tier,region,payload)
+  ON demo_customers TO demo_read_role;
+GRANT SELECT (id_card,phone) ON demo_customers TO demo_pii_role;
+
+-- ③ VPD 行级隔离：不同用户执行相同的 SELECT 看到不同区域
+DBMS_RLS.ADD_POLICY(USER,'DEMO_ORDERS','DEMO_VPD_REGION',
+  statement_types => 'SELECT,UPDATE,DELETE', update_check => TRUE);
+-- 谓词自动追加：region = 登录用户所属区域
+
+-- ④ Data Redaction 列动态脱敏（真实数据不变）
+DBMS_REDACT.ADD_POLICY(object_name=>'DEMO_CUSTOMERS',
+  column_name=>'ID_CARD', function_type=>DBMS_REDACT.FULL,
+  expression=>'SYS_CONTEXT(''USERENV'',''SESSION_USER'') <> ''DEMO26''');
+
+-- ⑤ Oracle 26ai 统一审计（传统 AUDIT_TRAIL 已废弃）
+CREATE AUDIT POLICY demo_pii_audit
+  ACTIONS SELECT ON demo_customers, UPDATE ON demo_customers;
+AUDIT POLICY demo_pii_audit;`,
+  verify:[
+    {name:'注入输入匹配行数', before:'2,000 行（全表泄露）', after:'0 行（注入阻断）', b:100, g:2, note:'demo_insecure_lookup vs demo_secure_lookup'},
+    {name:'PII 列可见性', before:'SELECT * 直接明文', after:'列级授权 + 运行时脱敏', b:95, g:10, note:'无 DBMS_RLS/REDACT 权限时用安全视图+脱敏视图回退'}
+  ],
+  run:`SQL> @sql/04_security.sql\n-- 用不同用户连接后执行相同 SQL 对比行数；脚本结尾会移除策略以免影响后续主题`,
+  takeaway:'纵深防御：最小权限 + 绑定变量 + 行级隔离（VPD/视图）+ 列级脱敏（Redaction/视图）+ 统一审计 + TDE 静态加密，覆盖预防、检测与问责。',
+  priv:'VPD/Redaction/审计需系统包权限；脚本均提供纯 schema 回退方案'
+},
+{
+  id:'availability', num:'05', title:'Design for Availability', zh:'为可用性而设计',
+  anchor:'GUID-E6452243-E055-4133-B564-CD8CA8093E2C', script:'sql/05_availability.sql',
+  doc:'可靠性、可恢复性、及时错误检测、连续运行；关键时段不间断，升级维护停机最小。',
+  problem:'订单不能超卖（可靠性）；误 UPDATE 已提交后如何秒级恢复（可恢复性）；如何主动发现故障（及时检测）；节点重启如何不中断（连续运行）。',
+  badTitle:'反例：无锁扣库存 + 出错全事务回滚',
+  badCode:`-- 两个并发会话同时读到 qty_available = 1
+SELECT qty_available INTO v_avail FROM demo_inventory WHERE prod_id = 101;
+UPDATE demo_inventory SET qty_available = qty_available - 1;  -- 超卖
+-- 且异常处理中直接 ROLLBACK，会连带撤销调用方之前已完成的业务`,
+  goodTitle:'正例：FOR UPDATE + SAVEPOINT + Flashback + 巡检 + AC',
+  goodCode:`-- ① 可靠性：行锁串行化 + 保存点精确回滚
+SELECT qty_available INTO v_avail FROM demo_inventory
+ WHERE prod_id = p_prod_id FOR UPDATE;
+SAVEPOINT before_order;
+EXCEPTION WHEN OTHERS THEN ROLLBACK TO SAVEPOINT before_order; RAISE;
+
+-- ② 可恢复性：AS OF SCN 量化误操作，FLASHBACK TABLE 秒级恢复
+v_scn := DBMS_FLASHBACK.GET_SYSTEM_CHANGE_NUMBER;
+UPDATE demo_orders SET status='CANCELLED' WHERE ...; COMMIT;
+SELECT COUNT(*) FROM demo_orders AS OF SCN v_scn WHERE status='PAID';
+EXECUTE IMMEDIATE 'FLASHBACK TABLE demo_orders TO SCN ' || v_scn;
+
+-- ③ 及时检测：应用级健康巡检 + Health Monitor
+EXEC demo_healthcheck;   -- 无效对象/禁用约束/不可用索引写入 DEMO_HEALTH_LOG
+
+-- ④ 连续运行：26ai Application Continuity 服务
+DBMS_SERVICE.CREATE_SERVICE(
+  service_name=>'DEMO_AC_SVC', failover_type=>'AUTO',
+  session_state_consistency=>'AUTO', commit_outcome=>TRUE, ...);
+-- 注意：26ai 已不支持 TRANSACTION + STATIC 组合`,
+  verify:[
+    {name:'误操作恢复时间（对比备份恢复）', before:'分钟~小时级（还原备份）', after:'秒级（Flashback Table）', b:95, g:8, note:'AS OF SCN 先检测影响范围，再整表闪回'},
+    {name:'节点故障对在途事务', before:'ORA-03113 连接中断', after:'AC/TAC 透明重放', b:85, g:10, note:'需 26ai JDBC + AC 服务 + FAN/ONS'}
+  ],
+  run:`SQL> @sql/05_availability.sql\n-- 需 EXECUTE ON DBMS_FLASHBACK；无权限时可由 DBA 提供 CURRENT_SCN`,
+  takeaway:'四个设计支柱：事务级可靠性、Flashback/FBA 可恢复性、主动巡检与 Health Monitor 的及时检测、Application Continuity 与 RAC/Data Guard 的连续运行。',
+  priv:'Flashback/AC/FBA/HM 的部分操作需 DBA 授权'
+},
+{
+  id:'portability', num:'06', title:'Design for Portability', zh:'为可移植性而设计',
+  anchor:'GUID-55115871-8BC9-470E-B336-53935BF7F698', script:'sql/06_portability.sql',
+  doc:'PL/SQL 不为跨数据库厂商设计，但跨 OS 与语言高度一致；把数据逻辑隐藏在存储过程中，UI 与应用逻辑可独立迁移。',
+  problem:'同一套订单逻辑要被 Python Web、Java 服务与 SQL*Plus 共用；未来可能更换前端语言甚至更换底层数据库。',
+  badTitle:'反例：把厂商特性散落在每个客户端',
+  badCode:`# Python 前端里写满 Oracle 专有 SQL
+cur.execute("SELECT NVL(tier,'BRONZE') FROM demo_customers WHERE ROWNUM<=1")
+cur.execute("SELECT demo_order_seq.NEXTVAL FROM dual")
+# Java 前端又复制一份不同实现 -> 逻辑分叉
+# 换语言/换 OS 路径时每个客户端都要重写`,
+  goodTitle:'正例：稳定 API 包作为可移植边界',
+  goodCode:`-- 数据库端：对外只暴露通用标量 / CLOB / REF CURSOR
+CREATE PACKAGE demo_order_api AS
+  FUNCTION create_order(p_cust_id,p_prod_id,p_qty) RETURN NUMBER;
+  FUNCTION get_order_json(p_order_id) RETURN CLOB;
+  PROCEDURE cancel_order(p_order_id);
+  FUNCTION list_customer_orders(p_cust_id) RETURN SYS_REFCURSOR;
+END;
+-- 包体内集中封装 SYSDATE / SEQUENCE / FOR UPDATE / JSON_OBJECT
+
+-- Python 与 Java 用完全不同的语言调用同一契约
+# python-oracledb
+order_id = cur.callfunc('demo_order_api.create_order', int, [7,108,2])
+// JDBC
+cs = conn.prepareCall("{ ? = call demo_order_api.create_order(?,?,?) }");
+
+-- 边界层优先 ANSI SQL，路径用 DIRECTORY 对象
+SELECT COALESCE(NULL,'DEFAULT') FROM dual FETCH FIRST 1 ROW ONLY;
+UTL_FILE.FOPEN('DEMO_EXPORT_DIR','orders.csv','W');  -- Linux/Windows 同代码`,
+  verify:[
+    {name:'切换前端语言需改动的数据逻辑', before:'全部客户端 SQL', after:'0 行（仅换调用方式）', b:90, g:4, note:'clients/python_client.py 与 JavaClient.java 输出一致'},
+    {name:'跨 OS 文件路径处理', before:'硬编码 /u01/... 或 C:\\...', after:'DIRECTORY 逻辑名', b:75, g:8, note:'ALL_DIRECTORIES 映射实际 OS 路径'}
+  ],
+  run:`SQL> @sql/06_portability.sql\n$ python clients/python_client.py\n$ javac -cp $ORACLE_HOME/jdbc/lib/ojdbc11.jar clients/JavaClient.java`,
+  takeaway:'承认「PL/SQL 不跨厂商」这一事实，用存储过程 API 隔离数据逻辑，让表示层与应用逻辑可移植；边界层尽量使用 ANSI SQL 与目录对象。',
+  priv:'CREATE DIRECTORY 需 CREATE ANY DIRECTORY（DBA）'
+},
+{
+  id:'diagnosability', num:'07', title:'Design for Diagnosability', zh:'为可诊断性而设计',
+  anchor:'GUID-FB58F267-B1AB-404A-9178-DE526F563AF4', script:'sql/07_diagnosability.sql',
+  doc:'预防、检测、诊断与解决数据库问题；ADR 位于数据库之外，物理库不可用时仍可读取 alert log、trace 与 Health Monitor 报告。',
+  problem:'批量导入偶发失败只报一句 ORA 错误；报表变慢却不知道是哪个模块触发；数据库宕机后如何取证？',
+  badTitle:'反例：无埋点、整批中断、故障后无从下手',
+  badCode:`INSERT INTO demo_inventory SELECT * FROM staging;
+-- ERROR: ORA-00001: unique constraint violated
+-- 整批回滚；不知道哪几行错、属于哪次导入、由哪个模块发起
+-- 慢 SQL 没有 MODULE/ACTION 标记，V$SQL 里找不到业务归属`,
+  goodTitle:'正例：埋点 + SQL Trace/ADR + DML 错误日志',
+  goodCode:`-- ① 应用埋点：把慢 SQL 归属到模块与动作
+DBMS_APPLICATION_INFO.SET_MODULE('DEMO_REPORT','DAILY_SALES_BY_REGION');
+SELECT sid, module, action FROM v$session WHERE module LIKE 'DEMO_%';
+
+-- ② 带标号的 SQL Trace（自己会话即可，无需 DBA）
+ALTER SESSION SET TRACEFILE_IDENTIFIER='DEMO26_SLOW_REPORT';
+DBMS_SESSION.SESSION_TRACE_ENABLE(waits=>TRUE, binds=>TRUE,
+                                  plan_stat=>'ALL_EXECUTIONS');
+-- ADR 在库外：adrci> show tracefile DEMO26_SLOW_REPORT
+-- tkprof <trace>.trc out.prf sys=no waits=yes sort=exeela
+
+-- ③ DML 错误日志：坏行逐条记录，好行继续加载
+EXEC DBMS_ERRLOG.CREATE_ERROR_LOG('DEMO_INVENTORY','ERR$_DEMO_INVENTORY');
+INSERT INTO demo_inventory (...) SELECT ... FROM dual
+LOG ERRORS INTO err$_demo_inventory ('DEMO_IMPORT_2026')
+REJECT LIMIT UNLIMITED;
+SELECT ora_err_number$, ora_err_tag$, prod_id FROM err$_demo_inventory;`,
+  verify:[
+    {name:'批量加载失败定位粒度', before:'整条语句回滚，仅一句 ORA', after:'逐行错误码 + 原始值 + TAG', b:90, g:8, note:'ERR$_DEMO_INVENTORY 中可查 ORA-02291 / ORA-02290'},
+    {name:'慢 SQL 业务归属', before:'V$SQL 中无模块信息', after:'MODULE/ACTION + Trace 标识符', b:80, g:10, note:'ADR 位于库外，宕机时 ADRCI 仍可取证'}
+  ],
+  run:`SQL> @sql/07_diagnosability.sql`,
+  takeaway:'在应用入口埋点，关键路径可用带标识的 SQL Trace；批量 DML 用 LOG ERRORS 把异常转成结构化证据；理解 ADR 库外存储的价值，故障时可打包给 Oracle Support。',
+  priv:'SQL Trace 自身会话无需 DBA；V$* 与 Health Monitor 需读权限/DBA'
+},
+{
+  id:'env', num:'08', title:'Design for Special Environments', zh:'为特殊环境而设计',
+  anchor:'GUID-D2EBDB2F-D7DD-4B67-8646-56F1B9DCA121', script:'sql/08_special_environments.sql',
+  doc:'Data Warehousing 与 OLTP 的优化方向不同：索引数量、join 数量、规范化程度、派生数据与更新方式都存在差异。',
+  problem:'同一份零售业务数据，同时要支持高频下单与多维即席分析——如何做两套物理设计并量化对比？',
+  badTitle:'反例：用一套表同时扛两类负载',
+  badCode:`-- OLTP 表上建大量位图索引 + 预计算汇总
+CREATE BITMAP INDEX bix_orders_status ON demo_orders(status);
+-- 高并发单行 INSERT/UPDATE 引发严重位图段锁争用
+
+-- 或用高度规范化的表直接做多年趋势分析
+SELECT ... FROM orders JOIN order_items JOIN products
+  JOIN customers JOIN ... GROUP BY ...;  -- 大量 join + 全表扫描`,
+  goodTitle:'正例：OLTP 3NF vs DW 星型，各司其职',
+  goodCode:`-- OLTP：3NF、少量索引、绑定变量单行 DML、历史归档
+CREATE TABLE demo_orders_archive AS SELECT * FROM demo_oltp_orders WHERE 1=0;
+INSERT INTO demo_orders_archive
+  SELECT * FROM demo_oltp_orders WHERE order_date < ADD_MONTHS(TRUNC(SYSDATE),-6);
+DELETE FROM demo_oltp_orders
+ WHERE order_date < ADD_MONTHS(TRUNC(SYSDATE),-6);
+
+-- DW：星型 + 派生字段 + 位图索引 + 批量 ETL
+CREATE TABLE demo_dw_fact_sales (
+  sale_id PRIMARY KEY, month_key, prod_id, cust_id,
+  channel, region, qty, amount, gross_profit /* 派生 */ );
+INSERT /*+ APPEND */ INTO demo_dw_fact_sales SELECT ... FROM demo_sales;
+CREATE BITMAP INDEX demo_dw_bix_region ON demo_dw_fact_sales(region);
+CREATE BITMAP INDEX demo_dw_bix_channel ON demo_dw_fact_sales(channel);
+MERGE INTO demo_dw_fact_sales ... WHEN MATCHED THEN UPDATE ...;
+SELECT d.cal_year, p.category, SUM(f.gross_profit)
+FROM   demo_dw_fact_sales f
+JOIN   demo_dw_dim_date d ON d.month_key=f.month_key
+JOIN   demo_dw_dim_product p ON p.prod_id=f.prod_id
+GROUP  BY ROLLUP(d.cal_year, p.category);`,
+  verify:[
+    {name:'索引策略', before:'OLTP 多索引 / 位图争用', after:'OLTP 少 B-tree · DW 位图', b:85, g:15, note:'USER_INDEXES 计数写入 DEMO_ENV_COMPARE'},
+    {name:'数据装载方式', before:'逐行 DML 扛批量', after:'APPEND 直接路径 + MERGE', b:85, g:12, note:'OLTP 单行 INSERT 基准 vs DW 20 万行批量 ETL'}
+  ],
+  run:`SQL> @sql/08_special_environments.sql\nSQL> SELECT * FROM demo_env_compare;`,
+  takeaway:'先判定负载类型再定物理模型：OLTP 规范化、少索引、短事务、定期归档；DW 星型反规范化、多索引、派生汇总、批量 ETL；混合负载用读写分离分流。',
+  priv:'仅需普通 schema 权限'
+},
+{
+  id:'scenarios', num:'09', title:'Features for Special Scenarios', zh:'特殊场景特性',
+  anchor:'GUID-EE8C91F4-D512-4AAA-8D2E-D4B44A768574', script:'sql/09_special_scenarios.sql',
+  doc:'面向超大规模与高性能场景的四大特性：SQL 解析函数、物化视图、分区、 Temporal Validity Support。',
+  problem:'在 20 万~亿行销售数据上：如何高效取每个商品最新价、透明加速固定报表、按时间清理历史、以及管理价格「业务生效期」？',
+  badTitle:'反例：逐行相关子查询 + 每次重算聚合 + 整表 DELETE',
+  badCode:`-- 每个商品逐行执行 MAX(upd_time)
+SELECT * FROM demo_price_history t1
+ WHERE upd_time = (SELECT MAX(upd_time) FROM demo_price_history t2
+                    WHERE t2.prod_id = t1.prod_id);
+-- 每次报表都从 20 万行明细重新 GROUP BY
+-- 清理一年前数据：DELETE FROM demo_sales_part WHERE sale_date < ...;
+-- 用「写入时间」代替「业务生效时间」：无法回答「2025-09-01 的有效价格」`,
+  goodTitle:'正例：四大特性组合拳',
+  goodCode:`-- ① 解析函数：单次扫描求最新
+SELECT prod_id, price, upd_time FROM (
+  SELECT t.*, MAX(upd_time) OVER (PARTITION BY prod_id) m
+  FROM demo_price_history t
+) WHERE upd_time = m;
+
+-- ② 物化视图 + 查询重写（用户仍查 demo_sales，优化器透明改走 MV）
+CREATE MATERIALIZED VIEW demo_sales_mv
+REFRESH FAST ON DEMAND ENABLE QUERY REWRITE AS
+SELECT /*+ GATHER_PLAN_STATISTICS */ TRUNC(sale_date,'MM') month_start, region, channel,
+       COUNT(*) cnt, SUM(qty) sum_qty, SUM(amount) sum_amount
+FROM demo_sales GROUP BY TRUNC(sale_date,'MM'), region, channel;
+SELECT * FROM TABLE(DBMS_XPLAN.DISPLAY_CURSOR(
+  NULL, NULL, 'ALLSTATS LAST +PEEKED_BINDS +PREDICATE +COST'));
+-- 预期：真实计划出现 MATERIALIZED VIEW ACCESS
+EXEC DBMS_MVIEW.REFRESH('DEMO_SALES_MV', METHOD=>'F');
+
+-- ③ 分区：裁剪 + 本地索引 + 瞬时 DROP 分区
+ALTER TABLE demo_sales_part DROP PARTITION p_init UPDATE INDEXES;
+SELECT /*+ GATHER_PLAN_STATISTICS */ SUM(amount) FROM demo_sales_part
+ WHERE sale_date >= TRUNC(SYSDATE,'MM')
+   AND sale_date <  ADD_MONTHS(TRUNC(SYSDATE,'MM'),1);
+
+-- ④ Temporal Validity：业务有效时间维度
+SELECT price FROM demo_price_temporal
+  AS OF PERIOD FOR valid_time TO_TIMESTAMP('2025-09-01 00:00:00','YYYY-MM-DD HH24:MI:SS')
+ WHERE prod_id = 101;   --> 109.00
+EXEC DBMS_FLASHBACK_ARCHIVE.ENABLE_AT_VALID_TIME('CURRENT');`,
+  verify:[
+    {name:'最新价格查询的扫描次数', before:'N 次相关子查询', after:'1 次扫描 + WINDOW SORT', b:90, g:15, note:'文档原例：MAX(upd_time) OVER (PARTITION BY prod_id)'},
+    {name:'固定报表数据来源', before:'扫描 200,000 行明细', after:'查询重写命中 MV（约数十~数百行）', b:100, g:8, note:'DISPLAY_CURSOR 真实计划出现 MATERIALIZED VIEW ACCESS，A-Rows/Buffers 远小于基线'},
+    {name:'历史数据清理', before:'大批量 DELETE + 索引维护', after:'DROP PARTITION（秒级）', b:95, g:6, note:'LOCAL 索引随分区独立维护'}
+  ],
+  run:`SQL> @sql/09_special_scenarios.sql`,
+  takeaway:'解析函数取代逐行子查询；物化视图 + 查询重写透明加速且可增删如索引；分区支撑裁剪、本地索引与瞬时生命周期管理；Temporal Validity 管业务有效时间，与 Flashback 的事务时间互补。',
+  priv:'MV 创建需 CREATE MATERIALIZED VIEW；Temporal Validity 会话级无需额外授权'
+}];
+
+const state = {idx:0, done:new Set(JSON.parse(localStorage.getItem('d26done')||'[]')), query:''};
+const $ = s => document.querySelector(s);
+const esc = s => s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+function hi(code){
+  let s = esc(code);
+  s = s.replace(/(\-\-[^\n]*)/g,'<span class="cm">$1</span>');
+  s = s.replace(/\b(SELECT|FROM|WHERE|GROUP BY|ORDER BY|CREATE|OR REPLACE|TABLE|INDEX|PARTITION BY|INTERVAL|VALUES|LESS THAN|INSERT|INTO|UPDATE|SET|DELETE|MERGE|USING|WHEN|MATCHED|THEN|AND|AS|ON|VIEW|MATERIALIZED|REFRESH|FAST|ENABLE|QUERY|REWRITE|BEGIN|END|DECLARE|FOR|LOOP|EXECUTE|IMMEDIATE|EXCEPTION|RETURN|FUNCTION|PROCEDURE|PACKAGE|BODY|TYPE|OBJECT|MEMBER|STATIC|CONSTRUCTOR|OVER|PARTITION|ROLLUP|BITMAP|EXPLAIN|PLAN|GRANT|REVOKE|ALTER|DROP|ADD|PRIMARY|KEY|REFERENCES|CHECK|NOT|NULL|IS|JSON|PERIOD|VERSIONS|BETWEEN|AS OF|FETCH FIRST|ROWS ONLY|INDEXTYPE|CONTAINS|LOG ERRORS|REJECT LIMIT|PARALLEL|LOCAL|ENABLE_AT_VALID_TIME|SET_MODULE|SESSION_TRACE_ENABLE)\b/g,'<span class="kw">$1</span>');
+  s = s.replace(/'((?:[^']|'')*)'/g,"'<span class=\"str\">$1</span>'");
+  s = s.replace(/\b(\d+(?:\.\d+)?)\b/g,'<span class="num">$1</span>');
+  return s;
+}
+function markDone(i){
+  if(!state.done.has(i)){state.done.add(i);localStorage.setItem('d26done',JSON.stringify([...state.done]));}
+  $('#doneCount').textContent = state.done.size;
+  renderTabs();
+}
+function renderTabs(){
+  const q = state.query.trim().toLowerCase();
+  const tabs = TOPICS.map((t,i)=>{
+    const hay = (t.num+' '+t.title+' '+t.zh+' '+t.doc+' '+t.problem+' '+t.script).toLowerCase();
+    const hidden = q && !hay.includes(q) ? ' hidden' : '';
+    const cls = 'tab' + (i===state.idx?' active':'') + (state.done.has(i)?' done':'');
+    return `<button class="${cls}${hidden}" data-i="${i}">${t.num} ${t.zh}</button>`;
+  }).join('');
+  $('#tabs').innerHTML = tabs;
+  $('#tabs').querySelectorAll('.tab').forEach(b=>b.onclick=()=>{state.idx=+b.dataset.i;render();markDone(state.idx);});
+}
+function render(){
+  const t = TOPICS[state.idx];
+  const metrics = t.verify.map(m=>`
+    <div class="metric">
+      <div class="metric-top"><span class="m-name">${esc(m.name)}</span>
+        <span class="m-val"><span class="before">✗ ${esc(m.before)}</span> &nbsp;→&nbsp; <span class="after">✓ ${esc(m.after)}</span></span></div>
+      <div class="bars">
+        <div class="bar-row"><span class="lbl">BAD</span><div class="bar-track"><div class="bar-fill b" style="width:${m.b}%"></div></div></div>
+        <div class="bar-row"><span class="lbl">GOOD</span><div class="bar-track"><div class="bar-fill g" style="width:${m.g}%"></div></div></div>
+      </div>
+      <div class="metric-note">${esc(m.note)}</div>
+    </div>`).join('');
+  $('#view').innerHTML = `
+    <div class="topic-head">
+      <div>
+        <div class="topic-num">TOPIC ${t.num} / 09 · ${esc(t.title)}</div>
+        <h2>${esc(t.zh)} <span style="color:var(--muted);font-weight:400;font-size:.62em">${esc(t.title)}</span></h2>
+        <p>${esc(t.doc)}</p>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:8px;align-items:flex-end">
+        <a class="doc-link" href="${DOC}${t.anchor}" target="_blank" rel="noopener">官方文档对应章节 ↗</a>
+        <span class="script-pill">${esc(t.script)}</span>
+      </div>
+    </div>
+    <div class="section-label">要解决的工程问题</div>
+    <div class="problem">${esc(t.problem)}</div>
+    <div class="section-label">反例 vs 正例（脚本中均可直接执行）</div>
+    <div class="compare">
+      <div class="codebox bad">
+        <div class="codehead"><span>${esc(t.badTitle)}</span><span class="actions"><span class="tag">BAD</span><button class="copy" data-copy="bad">复制</button></span></div>
+        <pre><code>${hi(t.badCode)}</code></pre>
+      </div>
+      <div class="codebox good">
+        <div class="codehead"><span>${esc(t.goodTitle)}</span><span class="actions"><span class="tag">GOOD</span><button class="copy" data-copy="good">复制</button></span></div>
+        <pre><code>${hi(t.goodCode)}</code></pre>
+      </div>
+    </div>
+    <div class="section-label">量化验证与预期结果（量级示意，以实机输出为准）</div>
+    <div class="metrics">${metrics}</div>
+    <div class="section-label">运行方式</div>
+    <div class="runbox">${esc(t.run).split('\n').map(l=>{
+      if(l.startsWith('--')) return `<span class="cm">${esc(l)}</span>`;
+      if(l.startsWith('$ ')) return `<span class="prompt">$</span> ${esc(l.slice(2))}`;
+      return `<span class="prompt">SQL&gt;</span> ${esc(l.replace(/^SQL&gt;\s*/,''))}`;
+    }).join('<br>')}</div>
+    <div class="takeaway"><b>设计清单 · </b>${esc(t.takeaway)}</div>
+    <div class="priv">权限提示：${esc(t.priv)}</div>`;
+  $('#view').querySelectorAll('.copy').forEach(b=>b.onclick=()=>{
+    const code = b.dataset.copy==='bad'?t.badCode:t.goodCode;
+    if(navigator.clipboard){
+      navigator.clipboard.writeText(code)
+        .then(()=>{b.textContent='已复制';setTimeout(()=>b.textContent='复制',1200);})
+        .catch(()=>{b.textContent='复制失败';});
+    }
+  });
+  $('#prevBtn').disabled = state.idx===0;
+  $('#nextBtn').disabled = state.idx===TOPICS.length-1;
+}
+$('#prevBtn').onclick=()=>{if(state.idx>0){state.idx--;render();markDone(state.idx);window.scrollTo({top:0});}};
+$('#nextBtn').onclick=()=>{if(state.idx<TOPICS.length-1){state.idx++;render();markDone(state.idx);window.scrollTo({top:0});}};
+$('#search').oninput=e=>{state.query=e.target.value;renderTabs();};
+document.addEventListener('keydown',e=>{
+  if(document.activeElement===$('#search'))return;
+  if(e.key==='ArrowRight'&&state.idx<TOPICS.length-1)$('#nextBtn').click();
+  if(e.key==='ArrowLeft'&&state.idx>0)$('#prevBtn').click();
+});
+$('#doneCount').textContent=state.done.size;
+renderTabs();render();
+</script>
+</body>
+</html>
