@@ -1,0 +1,125 @@
+=== A. 最小权限与角色分层（创建用户需 CREATE USER 权限）===
+
+Role DEMO_READ_ROLE created.
+
+
+Role DEMO_PII_ROLE created.
+
+
+Grant succeeded.
+
+
+Grant succeeded.
+
+
+Grant succeeded.
+
+
+View DEMO_CUSTOMERS_READ_V created.
+
+
+View DEMO_CUSTOMERS_PII_V created.
+
+
+Grant succeeded.
+
+
+Grant succeeded.
+
+
+             ROLE    PRIVILEGE               TABLE_NAME    COLUMN_NAME 
+_________________ ____________ ________________________ ______________ 
+DEMO_PII_ROLE     SELECT       DEMO_CUSTOMERS_PII_V                    
+DEMO_READ_ROLE    SELECT       DEMO_CUSTOMERS_READ_V                   
+DEMO_READ_ROLE    SELECT       DEMO_ORDERS                             
+DEMO_READ_ROLE    SELECT       DEMO_PRODUCTS                           
+DEMO_READ_ROLE    SELECT       DEMO_USER_SCOPE                         
+
+5 rows selected. 
+
+=== B. 注入防护：字符串拼接 vs 绑定变量（安全与扩展性的交汇点）===
+
+Procedure DEMO_INSECURE_LOOKUP compiled
+
+
+Procedure DEMO_SECURE_LOOKUP compiled
+
+拼接 SQL : SELECT COUNT(*) FROM demo_customers WHERE email = 'cust00001@shop26.example'
+返回行数 : 1
+
+
+PL/SQL procedure successfully completed.
+
+拼接 SQL : SELECT COUNT(*) FROM demo_customers WHERE email = 'x' OR '1'='1'
+返回行数 : 2000
+
+
+PL/SQL procedure successfully completed.
+
+绑定变量 : 匹配行数 = 1（输入被当作纯数据）
+
+
+PL/SQL procedure successfully completed.
+
+绑定变量 : 匹配行数 = 0（输入被当作纯数据）
+
+
+PL/SQL procedure successfully completed.
+
+=== C. 行级安全（VPD / Fine-Grained Access Control）===
+
+       USERNAME    REGION 
+_______________ _________ 
+DEMO_CLERK      EAST      
+DEMO_ANALYST    WEST      
+
+2 rows selected. 
+
+
+Function DEMO_VPD_ORDERS compiled
+
+VPD 策略已启用
+
+
+PL/SQL procedure successfully completed.
+
+
+
+0 rows selected. 
+
+
+View DEMO_ORDERS_SECURE created.
+
+=== D. 列级动态脱敏（Data Redaction）===
+Data Redaction 策略已启用
+
+
+PL/SQL procedure successfully completed.
+
+
+View DEMO_CUSTOMERS_MASKED created.
+
+=== E. 统一审计与问责（19c / 26ai 均为 Unified Audit）===
+
+PL/SQL procedure successfully completed.
+
+=== F. 静态数据加密（DBA 级，透明数据加密 TDE）===
+=== G. 清理本 demo 的策略（避免影响后续主题）===
+
+PL/SQL procedure successfully completed.
+
+
+View DEMO_CUSTOMERS_MASKED altered.
+
+
+View DEMO_CUSTOMERS_READ_V altered.
+
+
+View DEMO_CUSTOMERS_PII_V altered.
+
+=== 安全设计清单 ===
+1. 角色分层 + 最小权限，账户有创建/变更/终止的完整生命周期；
+2. 所有动态 SQL 使用绑定变量，杜绝注入；
+3. 行级（VPD/安全视图）+ 列级（Redaction/脱敏视图）双层防护；
+4. 统一审计策略覆盖 PII 读写并留存问责证据；
+5. 静态 TDE + 传输加密，密钥与数据分离管理。

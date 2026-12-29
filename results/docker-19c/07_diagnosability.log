@@ -1,0 +1,91 @@
+=== A. 应用埋点：把慢 SQL 归属到具体模块与动作 ===
+
+Procedure DEMO_REPORT_SLOW compiled
+
+rows=50000 for region=EAST
+
+
+PL/SQL procedure successfully completed.
+
+SESSION: sid=4 module=DEMO_REPORT action=DONE client=demo-web-01
+SQL: sql_id=8wcb6yx8f2yw0 action=DONE execs=0 elapsed_s=0
+SQL: sql_id=bqqt4szpb9fc9 action=DONE execs=0 elapsed_s=.001
+SQL: sql_id=crrnz6taxgmft action=DONE execs=1 elapsed_s=.003
+SQL: sql_id=ajf3qy156am7s action=DONE execs=1 elapsed_s=.004
+SQL: sql_id=cwyb4hn15puzp action=DAILY_SALES_BY_REGION execs=1 elapsed_s=.005
+
+
+PL/SQL procedure successfully completed.
+
+=== B. 有标号的 SQL Trace + ADR（自己会话即可，无需 DBA）===
+
+Session altered.
+
+
+PL/SQL procedure successfully completed.
+
+rows=50000 for region=WEST
+
+
+PL/SQL procedure successfully completed.
+
+rows=50000 for region=NORTH
+
+
+PL/SQL procedure successfully completed.
+
+
+PL/SQL procedure successfully completed.
+
+ADR Diag Trace = /opt/oracle/diag/rdbms/orclcdb/ORCLCDB/trace
+ADR Default Trace File = /opt/oracle/diag/rdbms/orclcdb/ORCLCDB/trace/ORCLCDB_ora_3510_DEMO26_SLOW_REPORT.trc
+
+
+PL/SQL procedure successfully completed.
+
+=== C. DML 错误日志：批量加载不中断，且留下结构化错误证据 ===
+
+PL/SQL procedure successfully completed.
+
+
+0 rows inserted.
+
+
+Commit complete.
+
+
+   ORA_ERR_NUMBER$        ORA_ERR_TAG$    PROD_ID    QTY_AVAILABLE                                                                                  ERR_MSG 
+__________________ ___________________ __________ ________________ ________________________________________________________________________________________ 
+              2290 DEMO_IMPORT_2026    101        -5               ORA-02290: check constraint (DEMO26.DEMO_INV_QTY_CK) violated
+                           
+              2291 DEMO_IMPORT_2026    999        10               ORA-02291: integrity constraint (DEMO26.SYS_C008845) violated - parent key not found
+    
+
+2 rows selected. 
+
+=== D. 主动巡检与诊断包（应用级，当前 schema 可运行）===
+
+Procedure DEMO_COLLECT_DIAGNOSTICS compiled
+
+
+PL/SQL procedure successfully completed.
+
+
+                  CHECK_NAME    SEVERITY                                       FINDING 
+____________________________ ___________ _____________________________________________ 
+DIAG_MODULE_INFO             INFO        module=DEMO_REPORT, action=DONE               
+DIAG_DML_ERRORS_LAST_HOUR    WARN        logged DML errors=2, error codes=2290,2291    
+DIAG_INVALID_OBJECTS         OK          invalid objects=0                             
+UNUSABLE_INDEXES             OK          unusable indexes = 0                          
+DISABLED_CONSTRAINTS         OK          disabled constraints = 0                      
+INVALID_OBJECTS              OK          invalid objects = 0                           
+
+6 rows selected. 
+
+=== E. 数据库级诊断（DBA：Health Monitor / ADRCI）===
+=== 可诊断性设计清单 ===
+1. 每个业务入口设置 MODULE / ACTION / CLIENT_INFO；
+2. 关键慢路径可加 TRACEFILE_IDENTIFIER 开启含 waits+binds 的 SQL Trace；
+3. 批量 DML 使用 LOG ERRORS，把「坏数据」变成可查询的诊断证据；
+4. 定时巡检无效对象、约束、索引与错误日志，主动发现问题；
+5. 理解 ADR 位于库外：宕机时仍能取 alert log / trace / HM 报告给 Oracle Support。

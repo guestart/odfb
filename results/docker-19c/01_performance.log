@@ -1,0 +1,291 @@
+=== A. 目标与基准先行：把指标写进设计，而不是事后拍脑袋 ===
+
+1 row inserted.
+
+Elapsed: 00:00:00.009
+
+1 row inserted.
+
+Elapsed: 00:00:00.002
+
+1 row inserted.
+
+Elapsed: 00:00:00.002
+
+Commit complete.
+
+Elapsed: 00:00:00.004
+
+                    METRIC_NAME     BAD_VALUE         GOOD_VALUE    TARGET                                                     NOTE 
+_______________________________ _____________ __________________ _________ ________________________________________________________ 
+daily_orders_avg_ms             FTS + 函数谓词    索引范围扫描             < 2 ms    100 次循环取平均，buffer cache 预热后测量                            
+latest_order_per_cust_avg_ms    相关子查询         解析函数 ROW_NUMBER    < 5 ms    2000 客户 x 20000 订单                                       
+consistent_gets_per_query       > 200         < 100              < 100     DBMS_XPLAN.DISPLAY_CURSOR ALLSTATS LAST 的 Buffers 列验证    
+
+3 rows selected. 
+
+Elapsed: 00:00:00.448
+=== B. 反例 1：非 SARGable 谓词 —— 对列加函数导致索引失效 ===
+
+   COUNT(*) 
+___________ 
+         54 
+
+1 row selected. 
+
+Elapsed: 00:00:00.013
+
+                                                                                           PLAN_TABLE_OUTPUT 
+____________________________________________________________________________________________________________ 
+SQL_ID  9cj1ag7dhspcp, child number 0                                                                        
+-------------------------------------                                                                        
+SELECT /*+ GATHER_PLAN_STATISTICS */ COUNT(*) FROM demo_orders  WHERE                                        
+TO_CHAR(order_date, 'YYYY-MM-DD') = TO_CHAR(SYSDATE, 'YYYY-MM-DD')                                           
+                                                                                                             
+Plan hash value: 284121710                                                                                   
+                                                                                                             
+---------------------------------------------------------------------------------------------------------    
+| Id  | Operation          | Name        | Starts | E-Rows | Cost (%CPU)| A-Rows |   A-Time   | Buffers |    
+---------------------------------------------------------------------------------------------------------    
+|   0 | SELECT STATEMENT   |             |      1 |        |    69 (100)|      1 |00:00:00.01 |     142 |    
+|   1 |  SORT AGGREGATE    |             |      1 |      1 |            |      1 |00:00:00.01 |     142 |    
+|*  2 |   TABLE ACCESS FULL| DEMO_ORDERS |      1 |    200 |    69   (2)|     54 |00:00:00.01 |     142 |    
+---------------------------------------------------------------------------------------------------------    
+                                                                                                             
+Predicate Information (identified by operation id):                                                          
+---------------------------------------------------                                                          
+                                                                                                             
+   2 - filter(TO_CHAR(INTERNAL_FUNCTION("ORDER_DATE"),'YYYY-MM-DD')=TO_CHAR(SYSDATE@!,'YYYY-MM-DD            
+              '))                                                                                            
+                                                                                                             
+
+21 rows selected. 
+
+Elapsed: 00:00:00.083
+BAD  : TO_CHAR(order_date) 函数谓词              rows=54       avg=    0.003 ms/call
+
+
+PL/SQL procedure successfully completed.
+
+Elapsed: 00:00:00.359
+=== C. 正例 1：设计可索引的查询 + 正确的复合索引 ===
+
+Index DEMO_IX_ORDERS_DT created.
+
+Elapsed: 00:00:00.046
+
+Index DEMO_IX_ORDERS_CUST_DT created.
+
+Elapsed: 00:00:00.031
+
+   COUNT(*) 
+___________ 
+         54 
+
+1 row selected. 
+
+Elapsed: 00:00:00.006
+
+                                                                                                          PLAN_TABLE_OUTPUT 
+___________________________________________________________________________________________________________________________ 
+SQL_ID  47wpsbd9v4ryx, child number 0                                                                                       
+-------------------------------------                                                                                       
+SELECT /*+ GATHER_PLAN_STATISTICS */ COUNT(*) FROM demo_orders  WHERE                                                       
+order_date >= TRUNC(SYSDATE)    AND order_date <  TRUNC(SYSDATE) + 1                                                        
+                                                                                                                            
+Plan hash value: 2702426720                                                                                                 
+                                                                                                                            
+------------------------------------------------------------------------------------------------------------------------    
+| Id  | Operation          | Name              | Starts | E-Rows | Cost (%CPU)| A-Rows |   A-Time   | Buffers | Reads  |    
+------------------------------------------------------------------------------------------------------------------------    
+|   0 | SELECT STATEMENT   |                   |      1 |        |     2 (100)|      1 |00:00:00.01 |       2 |      7 |    
+|   1 |  SORT AGGREGATE    |                   |      1 |      1 |            |      1 |00:00:00.01 |       2 |      7 |    
+|*  2 |   FILTER           |                   |      1 |        |            |     54 |00:00:00.01 |       2 |      7 |    
+|*  3 |    INDEX RANGE SCAN| DEMO_IX_ORDERS_DT |      1 |     55 |     2   (0)|     54 |00:00:00.01 |       2 |      7 |    
+------------------------------------------------------------------------------------------------------------------------    
+                                                                                                                            
+Predicate Information (identified by operation id):                                                                         
+---------------------------------------------------                                                                         
+                                                                                                                            
+   2 - filter(TRUNC(SYSDATE@!)+1>TRUNC(SYSDATE@!))                                                                          
+   3 - access("ORDER_DATE">=TRUNC(SYSDATE@!) AND "ORDER_DATE"<TRUNC(SYSDATE@!)+1)                                           
+                                                                                                                            
+
+22 rows selected. 
+
+Elapsed: 00:00:00.025
+GOOD : 范围谓词 + 复合索引                       rows=54       avg=    0.000 ms/call
+
+
+PL/SQL procedure successfully completed.
+
+Elapsed: 00:00:00.017
+
+Index DEMO_IX_ORDERS_DAY_FBI created.
+
+Elapsed: 00:00:00.031
+
+   COUNT(*) 
+___________ 
+         54 
+
+1 row selected. 
+
+Elapsed: 00:00:00.004
+
+                                                                                                              PLAN_TABLE_OUTPUT 
+_______________________________________________________________________________________________________________________________ 
+SQL_ID  9cj1ag7dhspcp, child number 0                                                                                           
+-------------------------------------                                                                                           
+SELECT /*+ GATHER_PLAN_STATISTICS */ COUNT(*) FROM demo_orders  WHERE                                                           
+TO_CHAR(order_date, 'YYYY-MM-DD') = TO_CHAR(SYSDATE, 'YYYY-MM-DD')                                                              
+                                                                                                                                
+Plan hash value: 3830060708                                                                                                     
+                                                                                                                                
+----------------------------------------------------------------------------------------------------------------------------    
+| Id  | Operation         | Name                   | Starts | E-Rows | Cost (%CPU)| A-Rows |   A-Time   | Buffers | Reads  |    
+----------------------------------------------------------------------------------------------------------------------------    
+|   0 | SELECT STATEMENT  |                        |      1 |        |     1 (100)|      1 |00:00:00.01 |       2 |      7 |    
+|   1 |  SORT AGGREGATE   |                        |      1 |      1 |            |      1 |00:00:00.01 |       2 |      7 |    
+|*  2 |   INDEX RANGE SCAN| DEMO_IX_ORDERS_DAY_FBI |      1 |    200 |     1   (0)|     54 |00:00:00.01 |       2 |      7 |    
+----------------------------------------------------------------------------------------------------------------------------    
+                                                                                                                                
+Predicate Information (identified by operation id):                                                                             
+---------------------------------------------------                                                                             
+                                                                                                                                
+   2 - access("DEMO_ORDERS"."SYS_NC00009$"=TO_CHAR(SYSDATE@!,'YYYY-MM-DD'))                                                     
+                                                                                                                                
+
+20 rows selected. 
+
+Elapsed: 00:00:00.024
+=== D. 反例 2 vs 正例 2：相关子查询 vs 集合化设计 ===
+
+   COUNT(*) 
+___________ 
+       2000 
+
+1 row selected. 
+
+Elapsed: 00:00:00.006
+
+                                                                                              PLAN_TABLE_OUTPUT 
+_______________________________________________________________________________________________________________ 
+SQL_ID  9f679j02su3vq, child number 0                                                                           
+-------------------------------------                                                                           
+SELECT /*+ GATHER_PLAN_STATISTICS */ COUNT(*) FROM (   SELECT                                                   
+c.cust_id, c.cust_name,          (SELECT MAX(o.order_date) FROM                                                 
+demo_orders o WHERE o.cust_id = c.cust_id) AS last_order_date   FROM                                            
+demo_customers c)                                                                                               
+                                                                                                                
+Plan hash value: 1129821886                                                                                     
+                                                                                                                
+------------------------------------------------------------------------------------------------------------    
+| Id  | Operation             | Name        | Starts | E-Rows | Cost (%CPU)| A-Rows |   A-Time   | Buffers |    
+------------------------------------------------------------------------------------------------------------    
+|   0 | SELECT STATEMENT      |             |      1 |        |     3 (100)|      1 |00:00:00.01 |      18 |    
+|   1 |  SORT AGGREGATE       |             |      1 |      1 |            |      1 |00:00:00.01 |      18 |    
+|   2 |   INDEX FAST FULL SCAN| SYS_C008837 |      1 |   2000 |     3   (0)|   2000 |00:00:00.01 |      18 |    
+------------------------------------------------------------------------------------------------------------    
+                                                                                                                
+
+17 rows selected. 
+
+Elapsed: 00:00:00.021
+BAD  : 相关子查询 MAX(order_date)                rows=2000     avg=    0.000 ms/call
+
+
+PL/SQL procedure successfully completed.
+
+Elapsed: 00:00:00.017
+
+   COUNT(*) 
+___________ 
+       2000 
+
+1 row selected. 
+
+Elapsed: 00:00:00.015
+
+                                                                                                                             PLAN_TABLE_OUTPUT 
+______________________________________________________________________________________________________________________________________________ 
+SQL_ID  88m78yuc8bysk, child number 0                                                                                                          
+-------------------------------------                                                                                                          
+SELECT /*+ GATHER_PLAN_STATISTICS */ COUNT(*) FROM (   SELECT cust_id,                                                                         
+last_order_date FROM (     SELECT o.cust_id, MAX(o.order_date) OVER                                                                            
+(PARTITION BY o.cust_id) AS last_order_date,            ROW_NUMBER()                                                                           
+OVER (PARTITION BY o.cust_id ORDER BY o.order_date DESC, o.order_id                                                                            
+DESC) rn     FROM   demo_orders o   ) WHERE rn = 1)                                                                                            
+                                                                                                                                               
+Plan hash value: 1949202174                                                                                                                    
+                                                                                                                                               
+-------------------------------------------------------------------------------------------------------------------------------------------    
+| Id  | Operation                 | Name        | Starts | E-Rows | Cost (%CPU)| A-Rows |   A-Time   | Buffers |  OMem |  1Mem | Used-Mem |    
+-------------------------------------------------------------------------------------------------------------------------------------------    
+|   0 | SELECT STATEMENT          |             |      1 |        |    70 (100)|      1 |00:00:00.01 |     143 |       |       |          |    
+|   1 |  SORT AGGREGATE           |             |      1 |      1 |            |      1 |00:00:00.01 |     143 |       |       |          |    
+|*  2 |   VIEW                    |             |      1 |  20000 |    70   (3)|   2000 |00:00:00.01 |     143 |       |       |          |    
+|*  3 |    WINDOW SORT PUSHED RANK|             |      1 |  20000 |    70   (3)|   2000 |00:00:00.01 |     143 |  1399K|   597K| 1243K (0)|    
+|   4 |     TABLE ACCESS FULL     | DEMO_ORDERS |      1 |  20000 |    68   (0)|  20000 |00:00:00.01 |     143 |       |       |          |    
+-------------------------------------------------------------------------------------------------------------------------------------------    
+                                                                                                                                               
+Predicate Information (identified by operation id):                                                                                            
+---------------------------------------------------                                                                                            
+                                                                                                                                               
+   2 - filter("RN"=1)                                                                                                                          
+   3 - filter(ROW_NUMBER() OVER ( PARTITION BY "O"."CUST_ID" ORDER BY INTERNAL_FUNCTION("O"."ORDER_DATE") DESC                                 
+              ,INTERNAL_FUNCTION("O"."ORDER_ID") DESC )<=1)                                                                                    
+                                                                                                                                               
+
+27 rows selected. 
+
+Elapsed: 00:00:00.022
+GOOD : 解析函数 ROW_NUMBER 单次扫描              rows=2000     avg=    0.008 ms/call
+
+
+PL/SQL procedure successfully completed.
+
+Elapsed: 00:00:00.065
+=== E. 数据模型层：规范化 vs 冗余扁平表 ===
+
+Table DEMO_ORDERS_FLAT created.
+
+Elapsed: 00:00:00.048
+
+PL/SQL procedure successfully completed.
+
+Elapsed: 00:00:00.060
+
+       SEGMENT_NAME    MB    BLOCKS 
+___________________ _____ _________ 
+DEMO_ORDERS             2       256 
+DEMO_ORDERS_FLAT        2       256 
+
+2 rows selected. 
+
+Elapsed: 00:00:00.035
+
+   ROWS_TO_UPDATE_IN_FLAT_MODEL 
+_______________________________ 
+                             10 
+
+1 row selected. 
+
+Elapsed: 00:00:00.005
+=== F. 结果对照（以实际运行输出为准；数值因硬件/缓存而异）===
+
+                    METRIC_NAME     BAD_VALUE         GOOD_VALUE    TARGET 
+_______________________________ _____________ __________________ _________ 
+daily_orders_avg_ms             FTS + 函数谓词    索引范围扫描             < 2 ms    
+latest_order_per_cust_avg_ms    相关子查询         解析函数 ROW_NUMBER    < 5 ms    
+consistent_gets_per_query       > 200         < 100              < 100     
+
+3 rows selected. 
+
+Elapsed: 00:00:00.004
+=== 设计清单 ===
+1. 先定义 SLA 与基准脚本，再定表结构与索引；
+2. 让谓词可索引（SARGable），或显式建函数索引；
+3. 用集合/窗口思维替代逐行相关子查询；
+4. 规范化消除更新异常；仅在报表层按主题 08 做有意的反规范化。
+Elapsed: 00:00:00.009

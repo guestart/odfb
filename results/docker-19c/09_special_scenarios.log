@@ -1,0 +1,718 @@
+=== A. SQL 解析函数：文档原例「每个商品的最新价格」===
+
+   PROD_ID     PRICE                           UPD_TIME 
+__________ _________ __________________________________ 
+         1     66.69 14-AUG-25 12.00.00.000000000 AM    
+         2    109.24 14-AUG-25 12.00.00.000000000 AM    
+         3    151.79 14-AUG-25 12.00.00.000000000 AM    
+         4    194.34 14-AUG-25 12.00.00.000000000 AM    
+         5    236.89 14-AUG-25 12.00.00.000000000 AM    
+         6    279.44 14-AUG-25 12.00.00.000000000 AM    
+         7    321.99 14-AUG-25 12.00.00.000000000 AM    
+         8    364.54 14-AUG-25 12.00.00.000000000 AM    
+         9    407.09 14-AUG-25 12.00.00.000000000 AM    
+        10    449.64 14-AUG-25 12.00.00.000000000 AM    
+        11    492.19 14-AUG-25 12.00.00.000000000 AM    
+        12    534.74 14-AUG-25 12.00.00.000000000 AM    
+        13     25.29 14-AUG-25 12.00.00.000000000 AM    
+        14     67.84 14-AUG-25 12.00.00.000000000 AM    
+        15    110.39 14-AUG-25 12.00.00.000000000 AM    
+        16    152.94 14-AUG-25 12.00.00.000000000 AM    
+        17    195.49 14-AUG-25 12.00.00.000000000 AM    
+        18    238.04 14-AUG-25 12.00.00.000000000 AM    
+        19    280.59 14-AUG-25 12.00.00.000000000 AM    
+        20    323.14 14-AUG-25 12.00.00.000000000 AM    
+        21    365.69 14-AUG-25 12.00.00.000000000 AM    
+        22    408.24 14-AUG-25 12.00.00.000000000 AM    
+        23    450.79 14-AUG-25 12.00.00.000000000 AM    
+        24    493.34 14-AUG-25 12.00.00.000000000 AM    
+        25    535.89 14-AUG-25 12.00.00.000000000 AM    
+        26     26.44 14-AUG-25 12.00.00.000000000 AM    
+        27     68.99 14-AUG-25 12.00.00.000000000 AM    
+        28    111.54 14-AUG-25 12.00.00.000000000 AM    
+        29    154.09 14-AUG-25 12.00.00.000000000 AM    
+        30    196.64 14-AUG-25 12.00.00.000000000 AM    
+        31    239.19 14-AUG-25 12.00.00.000000000 AM    
+        32    281.74 14-AUG-25 12.00.00.000000000 AM    
+        33    324.29 14-AUG-25 12.00.00.000000000 AM    
+        34    366.84 14-AUG-25 12.00.00.000000000 AM    
+        35    409.39 14-AUG-25 12.00.00.000000000 AM    
+        36    451.94 14-AUG-25 12.00.00.000000000 AM    
+        37    494.49 14-AUG-25 12.00.00.000000000 AM    
+        38    537.04 14-AUG-25 12.00.00.000000000 AM    
+        39     27.59 14-AUG-25 12.00.00.000000000 AM    
+        40     70.14 14-AUG-25 12.00.00.000000000 AM    
+        41    112.69 14-AUG-25 12.00.00.000000000 AM    
+        42    155.24 14-AUG-25 12.00.00.000000000 AM    
+        43    197.79 14-AUG-25 12.00.00.000000000 AM    
+        44    240.34 14-AUG-25 12.00.00.000000000 AM    
+        45    282.89 14-AUG-25 12.00.00.000000000 AM    
+        46    325.44 14-AUG-25 12.00.00.000000000 AM    
+        47    367.99 14-AUG-25 12.00.00.000000000 AM    
+        48    410.54 14-AUG-25 12.00.00.000000000 AM    
+        49    453.09 14-AUG-25 12.00.00.000000000 AM    
+        50    495.64 14-AUG-25 12.00.00.000000000 AM    
+
+50 rows selected. 
+
+Elapsed: 00:00:00.031
+
+                                                                                                                             PLAN_TABLE_OUTPUT 
+______________________________________________________________________________________________________________________________________________ 
+SQL_ID  ckr31c17nmw9k, child number 0                                                                                                          
+-------------------------------------                                                                                                          
+SELECT /*+ GATHER_PLAN_STATISTICS */ t1.prod_id, t1.price, t1.upd_time                                                                         
+FROM   demo_price_history t1 WHERE  t1.upd_time = (SELECT                                                                                      
+MAX(t2.upd_time)                       FROM demo_price_history t2                                                                              
+                WHERE t2.prod_id = t1.prod_id)                                                                                                 
+                                                                                                                                               
+Plan hash value: 1162697306                                                                                                                    
+                                                                                                                                               
+-------------------------------------------------------------------------------------------------------------------------------------------    
+| Id  | Operation          | Name               | Starts | E-Rows | Cost (%CPU)| A-Rows |   A-Time   | Buffers |  OMem |  1Mem | Used-Mem |    
+-------------------------------------------------------------------------------------------------------------------------------------------    
+|   0 | SELECT STATEMENT   |                    |      1 |        |     4 (100)|     50 |00:00:00.01 |       8 |       |       |          |    
+|*  1 |  HASH JOIN         |                    |      1 |     50 |     4   (0)|     50 |00:00:00.01 |       8 |  1506K|  1506K| 1264K (0)|    
+|   2 |   VIEW             | VW_SQ_1            |      1 |     50 |     1   (0)|     50 |00:00:00.01 |       1 |       |       |          |    
+|   3 |    HASH GROUP BY   |                    |      1 |     50 |     1   (0)|     50 |00:00:00.01 |       1 |  1395K|  1395K| 1421K (0)|    
+|   4 |     INDEX FULL SCAN| DEMO_PRICE_HIST_PK |      1 |    300 |     1   (0)|    300 |00:00:00.01 |       1 |       |       |          |    
+|   5 |   TABLE ACCESS FULL| DEMO_PRICE_HISTORY |      1 |    300 |     3   (0)|    300 |00:00:00.01 |       7 |       |       |          |    
+-------------------------------------------------------------------------------------------------------------------------------------------    
+                                                                                                                                               
+Predicate Information (identified by operation id):                                                                                            
+---------------------------------------------------                                                                                            
+                                                                                                                                               
+   1 - access("T1"."UPD_TIME"="MAX(T2.UPD_TIME)" AND "ITEM_1"="T1"."PROD_ID")                                                                  
+                                                                                                                                               
+Note                                                                                                                                           
+-----                                                                                                                                          
+   - this is an adaptive plan                                                                                                                  
+                                                                                                                                               
+
+29 rows selected. 
+
+Elapsed: 00:00:00.024
+BAD  : 相关子查询 MAX(upd_time)                  rows=50       avg=    0.000 ms/call
+
+
+PL/SQL procedure successfully completed.
+
+Elapsed: 00:00:00.011
+
+   PROD_ID     PRICE                           UPD_TIME 
+__________ _________ __________________________________ 
+         1     66.69 14-AUG-25 12.00.00.000000000 AM    
+         2    109.24 14-AUG-25 12.00.00.000000000 AM    
+         3    151.79 14-AUG-25 12.00.00.000000000 AM    
+         4    194.34 14-AUG-25 12.00.00.000000000 AM    
+         5    236.89 14-AUG-25 12.00.00.000000000 AM    
+         6    279.44 14-AUG-25 12.00.00.000000000 AM    
+         7    321.99 14-AUG-25 12.00.00.000000000 AM    
+         8    364.54 14-AUG-25 12.00.00.000000000 AM    
+         9    407.09 14-AUG-25 12.00.00.000000000 AM    
+        10    449.64 14-AUG-25 12.00.00.000000000 AM    
+        11    492.19 14-AUG-25 12.00.00.000000000 AM    
+        12    534.74 14-AUG-25 12.00.00.000000000 AM    
+        13     25.29 14-AUG-25 12.00.00.000000000 AM    
+        14     67.84 14-AUG-25 12.00.00.000000000 AM    
+        15    110.39 14-AUG-25 12.00.00.000000000 AM    
+        16    152.94 14-AUG-25 12.00.00.000000000 AM    
+        17    195.49 14-AUG-25 12.00.00.000000000 AM    
+        18    238.04 14-AUG-25 12.00.00.000000000 AM    
+        19    280.59 14-AUG-25 12.00.00.000000000 AM    
+        20    323.14 14-AUG-25 12.00.00.000000000 AM    
+        21    365.69 14-AUG-25 12.00.00.000000000 AM    
+        22    408.24 14-AUG-25 12.00.00.000000000 AM    
+        23    450.79 14-AUG-25 12.00.00.000000000 AM    
+        24    493.34 14-AUG-25 12.00.00.000000000 AM    
+        25    535.89 14-AUG-25 12.00.00.000000000 AM    
+        26     26.44 14-AUG-25 12.00.00.000000000 AM    
+        27     68.99 14-AUG-25 12.00.00.000000000 AM    
+        28    111.54 14-AUG-25 12.00.00.000000000 AM    
+        29    154.09 14-AUG-25 12.00.00.000000000 AM    
+        30    196.64 14-AUG-25 12.00.00.000000000 AM    
+        31    239.19 14-AUG-25 12.00.00.000000000 AM    
+        32    281.74 14-AUG-25 12.00.00.000000000 AM    
+        33    324.29 14-AUG-25 12.00.00.000000000 AM    
+        34    366.84 14-AUG-25 12.00.00.000000000 AM    
+        35    409.39 14-AUG-25 12.00.00.000000000 AM    
+        36    451.94 14-AUG-25 12.00.00.000000000 AM    
+        37    494.49 14-AUG-25 12.00.00.000000000 AM    
+        38    537.04 14-AUG-25 12.00.00.000000000 AM    
+        39     27.59 14-AUG-25 12.00.00.000000000 AM    
+        40     70.14 14-AUG-25 12.00.00.000000000 AM    
+        41    112.69 14-AUG-25 12.00.00.000000000 AM    
+        42    155.24 14-AUG-25 12.00.00.000000000 AM    
+        43    197.79 14-AUG-25 12.00.00.000000000 AM    
+        44    240.34 14-AUG-25 12.00.00.000000000 AM    
+        45    282.89 14-AUG-25 12.00.00.000000000 AM    
+        46    325.44 14-AUG-25 12.00.00.000000000 AM    
+        47    367.99 14-AUG-25 12.00.00.000000000 AM    
+        48    410.54 14-AUG-25 12.00.00.000000000 AM    
+        49    453.09 14-AUG-25 12.00.00.000000000 AM    
+        50    495.64 14-AUG-25 12.00.00.000000000 AM    
+
+50 rows selected. 
+
+Elapsed: 00:00:00.013
+
+                                                                                                                                        PLAN_TABLE_OUTPUT 
+_________________________________________________________________________________________________________________________________________________________ 
+SQL_ID  0m1xmus4229rc, child number 0                                                                                                                     
+-------------------------------------                                                                                                                     
+SELECT /*+ GATHER_PLAN_STATISTICS */ prod_id, price, upd_time FROM (                                                                                      
+SELECT t.*, MAX(upd_time) OVER (PARTITION BY prod_id) AS max_time                                                                                         
+FROM   demo_price_history t ) WHERE upd_time = max_time                                                                                                   
+                                                                                                                                                          
+Plan hash value: 2192519631                                                                                                                               
+                                                                                                                                                          
+------------------------------------------------------------------------------------------------------------------------------------------------------    
+| Id  | Operation                     | Name               | Starts | E-Rows | Cost (%CPU)| A-Rows |   A-Time   | Buffers |  OMem |  1Mem | Used-Mem |    
+------------------------------------------------------------------------------------------------------------------------------------------------------    
+|   0 | SELECT STATEMENT              |                    |      1 |        |     2 (100)|     50 |00:00:00.01 |       2 |       |       |          |    
+|*  1 |  VIEW                         |                    |      1 |    300 |     2   (0)|     50 |00:00:00.01 |       2 |       |       |          |    
+|   2 |   WINDOW BUFFER               |                    |      1 |    300 |     2   (0)|    300 |00:00:00.01 |       2 | 20480 | 20480 |18432  (0)|    
+|   3 |    TABLE ACCESS BY INDEX ROWID| DEMO_PRICE_HISTORY |      1 |    300 |     2   (0)|    300 |00:00:00.01 |       2 |       |       |          |    
+|   4 |     INDEX FULL SCAN           | DEMO_PRICE_HIST_PK |      1 |    300 |     1   (0)|    300 |00:00:00.01 |       1 |       |       |          |    
+------------------------------------------------------------------------------------------------------------------------------------------------------    
+                                                                                                                                                          
+Predicate Information (identified by operation id):                                                                                                       
+---------------------------------------------------                                                                                                       
+                                                                                                                                                          
+   1 - filter("UPD_TIME"="MAX_TIME")                                                                                                                      
+                                                                                                                                                          
+
+23 rows selected. 
+
+Elapsed: 00:00:00.020
+GOOD : MAX() OVER (PARTITION BY)                 rows=50       avg=    0.000 ms/call
+
+
+PL/SQL procedure successfully completed.
+
+Elapsed: 00:00:00.009
+
+   PROD_ID     PRICE    PREV_PRICE    PRICE_DELTA    PRICE_RANK    QUARTILE 
+__________ _________ _____________ ______________ _____________ ___________ 
+         1     66.69         63.79            2.9           263           1 
+         2    109.24        104.49           4.75           238           1 
+         3    151.79        145.19            6.6           214           2 
+         4    194.34        185.89           8.45           186           2 
+         5    236.89        226.59           10.3           158           2 
+
+5 rows selected. 
+
+Elapsed: 00:00:00.008
+=== B. 物化视图 + 查询重写：透明的「数据仓库索引」===
+-- 基线：未建 MV 时直接对 20 万行明细聚合
+BEFORE MV : 明细表 GROUP BY                      rows=300      avg=    0.024 ms/call
+
+
+PL/SQL procedure successfully completed.
+
+Elapsed: 00:00:00.144
+
+Materialized view log DEMO_SALES created.
+
+Elapsed: 00:00:00.012
+
+Materialized view DEMO_SALES_MV created.
+
+Elapsed: 00:00:00.067
+
+PL/SQL procedure successfully completed.
+
+Elapsed: 00:00:00.033
+
+Session altered.
+
+Elapsed: 00:00:00.001
+
+   MONTH_START    REGION    CHANNEL    COUNT(*)    SUM(QTY)    SUM(AMOUNT) 
+______________ _________ __________ ___________ ___________ ______________ 
+01-DEC-26      SOUTH     APP                594        1689         420921 
+01-DEC-26      NORTH     WEB                593        1689         435627 
+01-DEC-26      WEST      WEB                594        1779         457986 
+01-DEC-26      EAST      STORE              594        1781         461720 
+01-NOV-26      SOUTH     APP                686        2061         520029 
+01-OCT-26      EAST      WEB                730        2147         561280 
+01-SEP-26      NORTH     WEB                686        2058         528666 
+01-JUL-26      SOUTH     STORE              686        2055         548619 
+01-JUL-26      NORTH     WEB                686        2058         528426 
+01-JUN-26      EAST      APP                684        2051         518592 
+01-MAY-26      SOUTH     STORE              732        2285         611249 
+01-MAY-26      NORTH     APP                731        2282         598998 
+01-APR-26      NORTH     WEB                685        2057         527059 
+01-APR-26      SOUTH     STORE              684        2055         550131 
+01-FEB-26      NORTH     APP                639        1828         473412 
+01-FEB-26      EAST      WEB                640        2015         528964 
+01-JAN-26      NORTH     STORE              730        2285         592511 
+01-JAN-26      WEST      STORE              685        2053         525994 
+01-DEC-25      EAST      APP                730        2097         533352 
+01-DEC-25      EAST      STORE              730        2098         549964 
+01-NOV-25      NORTH     STORE              684        2055         539061 
+01-OCT-25      SOUTH     APP                732        2149         539817 
+01-OCT-25      SOUTH     STORE              730        2147         569315 
+01-OCT-25      NORTH     STORE              731        2145         561579 
+01-SEP-25      WEST      APP                685        2052         558132 
+01-SEP-25      NORTH     STORE              685        2057         538295 
+01-SEP-25      SOUTH     STORE              685        2053         549805 
+01-AUG-25      NORTH     WEB                686        2059         525953 
+01-JUL-25      EAST      WEB                685        2052         537828 
+01-JUL-25      SOUTH     APP                730        2237         560481 
+01-JUL-25      WEST      STORE              684        2052         525984 
+01-JUL-25      SOUTH     STORE              730        2233         595645 
+01-JUN-25      NORTH     APP                685        2057         533811 
+01-JUN-25      WEST      APP                684        2055         559206 
+01-MAY-25      SOUTH     APP                685        2057         516921 
+01-APR-25      EAST      WEB                684        2053         535712 
+01-APR-25      EAST      APP                686        2055         523944 
+01-MAR-25      EAST      STORE              685        2053         539356 
+01-MAR-25      WEST      APP                686        2055         560034 
+01-FEB-25      WEST      STORE              640        1828         465976 
+01-JAN-25      SOUTH     APP                684        2056         514596 
+01-DEC-24      NORTH     APP                137         413         109467 
+01-DEC-24      SOUTH     WEB                136         410         104050 
+01-DEC-26      NORTH     APP                594        1693         442407 
+01-NOV-26      EAST      STORE              684        2053         536572 
+01-NOV-26      EAST      WEB                686        2055         539484 
+01-OCT-26      NORTH     STORE              685        2052         535032 
+01-OCT-26      SOUTH     APP                684        2049         515001 
+01-OCT-26      WEST      STORE              730        2145         545706 
+01-SEP-26      NORTH     STORE              685        2058         536418 
+01-SEP-26      WEST      STORE              686        2057         528338 
+01-AUG-26      NORTH     STORE              731        2190         573114 
+01-AUG-26      EAST      WEB                685        2057         537940 
+01-AUG-26      EAST      STORE              686        2057         540248 
+01-JUN-26      EAST      STORE              685        2053         540484 
+01-MAY-26      EAST      APP                686        2059         523788 
+01-MAR-26      NORTH     WEB                685        2053         529271 
+01-JAN-26      NORTH     APP                731        2282         598278 
+01-OCT-25      EAST      STORE              684        2052         538104 
+01-OCT-25      WEST      APP                685        2058         559728 
+01-AUG-25      EAST      STORE              730        2190         574716 
+01-AUG-25      SOUTH     APP                686        2057         516033 
+01-JUL-25      WEST      APP                686        2055         558834 
+01-JUN-25      EAST      APP                686        2055         523404 
+01-MAY-25      EAST      WEB                731        2282         600928 
+01-MAY-25      NORTH     APP                685        2053         536439 
+01-APR-25      WEST      APP                684        2055         559866 
+01-FEB-25      WEST      APP                638        1825         493326 
+01-JAN-25      SOUTH     WEB                684        2053         532025 
+01-DEC-24      WEST      WEB                 92         276          68448 
+01-DEC-26      EAST      APP                593        1777         450708 
+01-DEC-26      SOUTH     STORE              593        1690         447766 
+01-NOV-26      NORTH     WEB                686        2058         528066 
+01-NOV-26      SOUTH     WEB                684        2052         532764 
+01-NOV-26      NORTH     STORE              685        2058         535338 
+01-SEP-26      EAST      APP                686        2059         522948 
+01-SEP-26      EAST      WEB                685        2053         537320 
+01-JUN-26      NORTH     STORE              686        2055         538149 
+01-JUN-26      SOUTH     APP                685        2052         513048 
+01-JUN-26      WEST      STORE              685        2057         527306 
+01-MAY-26      NORTH     WEB                731        2283         579441 
+01-APR-26      EAST      STORE              685        2053         538144 
+01-MAR-26      WEST      APP                730        2097         567942 
+01-FEB-26      SOUTH     APP                640        1827         461403 
+01-FEB-26      WEST      APP                640        2013         547938 
+01-JAN-26      SOUTH     STORE              732        2285         614249 
+01-JAN-26      NORTH     WEB                731        2283         581721 
+01-DEC-25      WEST      WEB                730        2095         537806 
+01-DEC-25      SOUTH     WEB                685        2053         533441 
+01-NOV-25      SOUTH     APP                684        2053         514017 
+01-NOV-25      WEST      STORE              684        2052         525504 
+01-NOV-25      NORTH     WEB                685        2053         528431 
+01-OCT-25      WEST      WEB                684        2049         524346 
+01-SEP-25      SOUTH     APP                684        2053         514077 
+01-SEP-25      NORTH     WEB                684        2051         526717 
+01-JUL-25      WEST      WEB                685        2058         523632 
+01-JUN-25      EAST      STORE              684        2052         535224 
+01-JUN-25      WEST      STORE              686        2058         525936 
+01-JUN-25      NORTH     WEB                686        2059         528773 
+01-MAY-25      NORTH     STORE              686        2061         535899 
+01-MAY-25      WEST      WEB                730        2283         585882 
+01-MAY-25      SOUTH     WEB                686        2059         532823 
+01-MAR-25      EAST      WEB                686        2057         540208 
+01-MAR-25      SOUTH     APP                731        2103         525711 
+01-MAR-25      EAST      APP                684        2055         520116 
+01-MAR-25      SOUTH     STORE              730        2095         556831 
+01-FEB-25      SOUTH     WEB                639        2006         518302 
+01-FEB-25      NORTH     STORE              638        2003         523421 
+01-FEB-25      NORTH     WEB                640        2013         516543 
+01-JAN-25      NORTH     STORE              685        2057         537575 
+01-JAN-25      NORTH     APP                684        2051         534585 
+01-DEC-24      EAST      STORE               91         274          76024 
+01-DEC-24      NORTH     WEB                137         409         100367 
+01-DEC-24      WEST      APP                 90         270          72300 
+01-NOV-26      WEST      STORE              686        2057         528278 
+01-NOV-26      WEST      APP                685        2053         557226 
+01-OCT-26      SOUTH     STORE              685        2058         550278 
+01-SEP-26      WEST      WEB                685        2057         527950 
+01-SEP-26      SOUTH     WEB                684        2052         530604 
+01-JUL-26      EAST      STORE              730        2237         590276 
+01-JUN-26      EAST      WEB                686        2061         540144 
+01-MAY-26      WEST      WEB                686        2061         525294 
+01-MAY-26      WEST      APP                684        2051         558882 
+01-APR-26      SOUTH     APP                686        2057         518433 
+01-APR-26      WEST      WEB                684        2049         523446 
+01-MAR-26      WEST      WEB                732        2107         538274 
+01-MAR-26      EAST      STORE              731        2103         549816 
+01-MAR-26      SOUTH     WEB                685        2057         533209 
+01-MAR-26      EAST      WEB                730        2095         548816 
+01-MAR-26      SOUTH     STORE              686        2055         547419 
+01-FEB-26      WEST      STORE              640        2012         513896 
+01-FEB-26      SOUTH     STORE              638        1825         485581 
+01-JAN-26      EAST      STORE              685        2057         539336 
+01-NOV-25      WEST      APP                685        2052         558372 
+01-NOV-25      SOUTH     STORE              686        2055         549219 
+01-AUG-25      SOUTH     WEB                684        2051         531487 
+01-JUN-25      NORTH     STORE              684        2049         534411 
+01-MAY-25      EAST      APP                730        2285         579636 
+01-MAY-25      SOUTH     STORE              684        2049         546561 
+01-APR-25      SOUTH     STORE              686        2061         551769 
+01-APR-25      WEST      WEB                686        2057         526378 
+01-JAN-25      NORTH     WEB                683        2048         527080 
+01-DEC-24      NORTH     STORE              135         405         106995 
+01-DEC-26      WEST      APP                594        1783         485550 
+01-NOV-26      EAST      APP                685        2057         520584 
+01-NOV-26      WEST      WEB                684        2055         524046 
+01-NOV-26      NORTH     APP                684        2049         533091 
+01-OCT-26      EAST      STORE              732        2149         561892 
+01-OCT-26      WEST      APP                731        2149         583998 
+01-OCT-26      WEST      WEB                731        2145         549834 
+01-OCT-26      NORTH     APP                686        2061         536859 
+01-SEP-26      EAST      STORE              684        2053         536152 
+01-AUG-26      SOUTH     STORE              730        2193         584673 
+01-JUL-26      EAST      APP                732        2243         569112 
+01-JUL-26      SOUTH     WEB                684        2052         531324 
+01-JUL-26      WEST      STORE              731        2237         572918 
+01-MAR-26      NORTH     APP                686        2057         535623 
+01-MAR-26      NORTH     STORE              684        2055         534381 
+01-FEB-26      NORTH     WEB                639        1827         474969 
+01-FEB-26      WEST      WEB                638        2003         513706 
+01-FEB-26      SOUTH     WEB                640        1828         472436 
+01-FEB-26      NORTH     STORE              640        1825         478519 
+01-JAN-26      WEST      WEB                686        2061         529734 
+01-DEC-25      EAST      WEB                732        2107         548024 
+01-DEC-25      NORTH     APP                684        2053         537267 
+01-NOV-25      EAST      WEB                684        2049         537636 
+01-OCT-25      NORTH     WEB                731        2149         551843 
+01-OCT-25      NORTH     APP                730        2145         560331 
+01-SEP-25      SOUTH     WEB                686        2059         531983 
+01-SEP-25      EAST      WEB                684        2049         536016 
+01-SEP-25      EAST      APP                685        2058         524748 
+01-SEP-25      WEST      WEB                686        2061         525414 
+01-AUG-25      EAST      APP                731        2190         552744 
+01-AUG-25      WEST      WEB                730        2187         564078 
+01-AUG-25      NORTH     APP                684        2053         535947 
+01-AUG-25      NORTH     STORE              685        2053         534715 
+01-JUL-25      NORTH     STORE              731        2241         580059 
+01-JUL-25      EAST      APP                684        2055         521676 
+01-JUL-25      EAST      STORE              686        2058         538836 
+01-JUN-25      WEST      WEB                685        2052         525468 
+01-JUN-25      EAST      WEB                685        2058         540492 
+01-MAY-25      WEST      STORE              730        2282         588944 
+01-APR-25      SOUTH     WEB                684        2051         531847 
+01-MAR-25      WEST      STORE              685        2057         524834 
+01-MAR-25      WEST      WEB                684        2053         526382 
+01-MAR-25      NORTH     APP                730        2098         550074 
+01-FEB-25      NORTH     APP                640        2012         526116 
+01-JAN-25      WEST      APP                730        2277         621402 
+01-JAN-25      WEST      STORE              729        2280         585180 
+01-JAN-25      WEST      WEB                729        2282         580252 
+01-JAN-25      EAST      STORE              730        2280         592404 
+01-OCT-26      EAST      APP                730        2143         547776 
+01-SEP-26      SOUTH     STORE              685        2052         550032 
+01-JUL-26      WEST      WEB                731        2241         571194 
+01-JUL-26      NORTH     STORE              684        2055         538341 
+01-JUN-26      WEST      WEB                684        2049         524106 
+01-JUN-26      WEST      APP                686        2059         559578 
+01-MAY-26      SOUTH     WEB                730        2282         592294 
+01-MAY-26      NORTH     STORE              730        2285         595271 
+01-MAY-26      SOUTH     APP                730        2283         570447 
+01-APR-26      EAST      WEB                686        2061         541164 
+01-APR-26      NORTH     APP                684        2053         535707 
+01-MAR-26      WEST      STORE              730        2098         538504 
+01-JAN-26      EAST      WEB                684        2049         537336 
+01-DEC-25      SOUTH     APP                686        2057         515673 
+01-DEC-25      NORTH     WEB                685        2057         530059 
+01-DEC-25      NORTH     STORE              686        2055         536649 
+01-NOV-25      EAST      APP                685        2058         520788 
+01-SEP-25      EAST      STORE              686        2058         540996 
+01-SEP-25      WEST      STORE              684        2052         525744 
+01-AUG-25      WEST      STORE              732        2196         557808 
+01-AUG-25      SOUTH     STORE              685        2057         547805 
+01-AUG-25      EAST      WEB                731        2196         576384 
+01-JUL-25      SOUTH     WEB                732        2243         580987 
+01-JUN-25      SOUTH     STORE              686        2061         553149 
+01-MAY-25      NORTH     WEB                684        2051         528997 
+01-APR-25      EAST      STORE              685        2057         539324 
+01-APR-25      NORTH     STORE              684        2049         534231 
+01-APR-25      WEST      STORE              685        2053         527566 
+01-MAR-25      NORTH     WEB                730        2097         539127 
+01-MAR-25      SOUTH     WEB                731        2104         545288 
+01-FEB-25      EAST      WEB                639        1828         473672 
+01-FEB-25      SOUTH     APP                639        2007         502359 
+01-FEB-25      EAST      APP                640        1825         461304 
+01-FEB-25      SOUTH     STORE              640        2015         538499 
+01-JAN-25      EAST      WEB                730        2277         600168 
+01-DEC-24      EAST      WEB                 90         270          68880 
+01-DEC-26      EAST      WEB                593        1784         470416 
+01-NOV-26      SOUTH     STORE              685        2052         545952 
+01-OCT-26      SOUTH     WEB                686        2058         533886 
+01-SEP-26      NORTH     APP                684        2049         533871 
+01-SEP-26      WEST      APP                684        2051         556122 
+01-SEP-26      SOUTH     APP                686        2061         519129 
+01-AUG-26      WEST      APP                686        2059         561078 
+01-AUG-26      WEST      STORE              684        2053         525862 
+01-AUG-26      EAST      APP                684        2051         520572 
+01-AUG-26      WEST      WEB                685        2053         527510 
+01-AUG-26      NORTH     APP                731        2196         571884 
+01-JUN-26      NORTH     WEB                684        2052         527604 
+01-JUN-26      SOUTH     WEB                686        2058         533286 
+01-MAY-26      EAST      STORE              685        2057         538736 
+01-MAY-26      EAST      WEB                684        2049         537216 
+01-APR-26      WEST      STORE              685        2057         526166 
+01-APR-26      SOUTH     WEB                685        2053         529481 
+01-APR-26      WEST      APP                686        2059         558078 
+01-MAR-26      EAST      APP                731        2104         535248 
+01-FEB-26      EAST      APP                639        2006         510312 
+01-JAN-26      SOUTH     WEB                730        2282         592054 
+01-JAN-26      SOUTH     APP                730        2283         571767 
+01-DEC-25      WEST      APP                731        2104         573888 
+01-NOV-25      NORTH     APP                686        2057         535743 
+01-NOV-25      EAST      STORE              686        2058         538956 
+01-NOV-25      SOUTH     WEB                685        2057         531889 
+01-OCT-25      WEST      STORE              686        2058         526536 
+01-OCT-25      EAST      APP                685        2052         521532 
+01-OCT-25      EAST      WEB                686        2061         538824 
+01-AUG-25      WEST      APP                730        2193         594258 
+01-JUN-25      SOUTH     WEB                684        2051         530947 
+01-JUN-25      SOUTH     APP                685        2053         516489 
+01-MAY-25      WEST      APP                732        2285         623934 
+01-APR-25      NORTH     APP                685        2057         536511 
+01-APR-25      SOUTH     APP                685        2053         514629 
+01-FEB-25      WEST      WEB                640        1827         469278 
+01-JAN-25      EAST      APP                729        2281         582012 
+01-DEC-24      SOUTH     STORE              138         414         113202 
+01-DEC-24      EAST      APP                 92         276          71688 
+01-DEC-24      SOUTH     APP                136         406         104550 
+01-DEC-24      WEST      STORE               91         272          68024 
+01-DEC-26      WEST      STORE              593        1781         455318 
+01-DEC-26      SOUTH     WEB                594        1690         438734 
+01-DEC-26      NORTH     STORE              594        1687         438457 
+01-OCT-26      NORTH     WEB                684        2052         528084 
+01-AUG-26      SOUTH     WEB                732        2196         567228 
+01-AUG-26      SOUTH     APP                730        2187         551523 
+01-AUG-26      NORTH     WEB                730        2190         567246 
+01-JUL-26      NORTH     APP                685        2052         536448 
+01-JUL-26      WEST      APP                730        2235         610206 
+01-JUL-26      EAST      WEB                730        2233         584420 
+01-JUL-26      SOUTH     APP                685        2058         515142 
+01-JUN-26      SOUTH     STORE              684        2055         548031 
+01-JUN-26      NORTH     APP                685        2058         538242 
+01-MAY-26      WEST      STORE              685        2053         523474 
+01-APR-26      EAST      APP                684        2051         521892 
+01-APR-26      NORTH     STORE              686        2055         536289 
+01-MAR-26      SOUTH     APP                684        2053         516777 
+01-FEB-26      EAST      STORE              639        2007         524544 
+01-JAN-26      WEST      APP                684        2051         557802 
+01-JAN-26      EAST      APP                686        2059         521748 
+01-DEC-25      WEST      STORE              731        2103         540486 
+01-DEC-25      SOUTH     STORE              684        2055         548571 
+01-NOV-25      WEST      WEB                686        2061         528714 
+01-OCT-25      SOUTH     WEB                730        2143         557471 
+01-SEP-25      NORTH     APP                686        2057         535323 
+01-JUL-25      NORTH     WEB                730        2235         579321 
+01-JUL-25      NORTH     APP                731        2237         584403 
+01-MAY-25      EAST      STORE              731        2283         591996 
+01-APR-25      NORTH     WEB                686        2059         530153 
+01-MAR-25      NORTH     STORE              732        2107         552829 
+01-FEB-25      EAST      STORE              639        1827         485724 
+01-JAN-25      SOUTH     STORE              683        2044         544756 
+
+300 rows selected. 
+
+Elapsed: 00:00:00.041
+
+                                                                                                       PLAN_TABLE_OUTPUT 
+________________________________________________________________________________________________________________________ 
+SQL_ID  3a6yy9x2mruyx, child number 0                                                                                    
+-------------------------------------                                                                                    
+SELECT /*+ GATHER_PLAN_STATISTICS */        TRUNC(sale_date, 'MM') AS                                                    
+month_start, region, channel,        COUNT(*), SUM(qty), SUM(amount)                                                     
+FROM   demo_sales GROUP  BY TRUNC(sale_date, 'MM'), region, channel                                                      
+                                                                                                                         
+Plan hash value: 3374937175                                                                                              
+                                                                                                                         
+---------------------------------------------------------------------------------------------------------------------    
+| Id  | Operation                    | Name          | Starts | E-Rows | Cost (%CPU)| A-Rows |   A-Time   | Buffers |    
+---------------------------------------------------------------------------------------------------------------------    
+|   0 | SELECT STATEMENT             |               |      1 |        |     3 (100)|    300 |00:00:00.01 |      20 |    
+|   1 |  MAT_VIEW REWRITE ACCESS FULL| DEMO_SALES_MV |      1 |    300 |     3   (0)|    300 |00:00:00.01 |      20 |    
+---------------------------------------------------------------------------------------------------------------------    
+                                                                                                                         
+
+15 rows selected. 
+
+Elapsed: 00:00:00.021
+AFTER MV  : 透明查询重写命中 MV                  rows=300      avg=    0.000 ms/call
+
+
+PL/SQL procedure successfully completed.
+
+Elapsed: 00:00:00.008
+
+1 row inserted.
+
+Elapsed: 00:00:00.006
+
+Commit complete.
+
+Elapsed: 00:00:00.004
+
+PL/SQL procedure successfully completed.
+
+Elapsed: 00:00:00.097
+
+   MONTH_START    REGION    CHANNEL    CNT    SUM_QTY    SUM_AMOUNT 
+______________ _________ __________ ______ __________ _____________ 
+01-DEC-26      EAST      WEB           594       1786        470615 
+
+1 row selected. 
+
+Elapsed: 00:00:00.005
+=== C. 分区：分区裁剪、本地索引与瞬时历史清理 ===
+
+   SUM(AMOUNT) 
+______________ 
+       5405610 
+
+1 row selected. 
+
+Elapsed: 00:00:00.004
+
+                                                                                                                       PLAN_TABLE_OUTPUT 
+________________________________________________________________________________________________________________________________________ 
+SQL_ID  5vv3kq56j1w64, child number 0                                                                                                    
+-------------------------------------                                                                                                    
+SELECT /*+ GATHER_PLAN_STATISTICS */ SUM(amount) FROM demo_sales_part                                                                    
+WHERE sale_date >= TRUNC(SYSDATE, 'MM')    AND sale_date <                                                                               
+ADD_MONTHS(TRUNC(SYSDATE, 'MM'), 1)                                                                                                      
+                                                                                                                                         
+Plan hash value: 3533813726                                                                                                              
+                                                                                                                                         
+-------------------------------------------------------------------------------------------------------------------------------------    
+| Id  | Operation                  | Name            | Starts | E-Rows | Cost (%CPU)| Pstart| Pstop | A-Rows |   A-Time   | Buffers |    
+-------------------------------------------------------------------------------------------------------------------------------------    
+|   0 | SELECT STATEMENT           |                 |      1 |        |    18 (100)|       |       |      1 |00:00:00.01 |      43 |    
+|   1 |  SORT AGGREGATE            |                 |      1 |      1 |            |       |       |      1 |00:00:00.01 |      43 |    
+|*  2 |   FILTER                   |                 |      1 |        |            |       |       |   7123 |00:00:00.01 |      43 |    
+|   3 |    PARTITION RANGE ITERATOR|                 |      1 |   7123 |    18   (0)|   KEY |   KEY |   7123 |00:00:00.01 |      43 |    
+|*  4 |     TABLE ACCESS FULL      | DEMO_SALES_PART |      1 |   7123 |    18   (0)|   KEY |   KEY |   7123 |00:00:00.01 |      43 |    
+-------------------------------------------------------------------------------------------------------------------------------------    
+                                                                                                                                         
+Predicate Information (identified by operation id):                                                                                      
+---------------------------------------------------                                                                                      
+                                                                                                                                         
+   2 - filter(ADD_MONTHS(TRUNC(SYSDATE@!,'fmmm'),1)>TRUNC(SYSDATE@!,'fmmm'))                                                             
+   4 - filter(("SALE_DATE">=TRUNC(SYSDATE@!,'fmmm') AND "SALE_DATE"<ADD_MONTHS(TRUNC(SYSDATE@!,'fmmm'),1)))                              
+                                                                                                                                         
+
+24 rows selected. 
+
+Elapsed: 00:00:00.019
+
+Index DEMO_IX_SALESPART_PROD_LOCAL created.
+
+Elapsed: 00:00:00.178
+rows_in_this_month = 7123
+
+
+PL/SQL procedure successfully completed.
+
+Elapsed: 00:00:00.010
+
+   PARTITION_NAME    NUM_ROWS 
+_________________ ___________ 
+P_INIT                   1365 
+SYS_P492                 8480 
+SYS_P491                 7672 
+SYS_P490                 8494 
+SYS_P489                 8220 
+
+5 rows selected. 
+
+Elapsed: 00:00:00.028
+
+Table DEMO_SALES_PART altered.
+
+Elapsed: 00:00:00.018
+=== D. Temporal Validity Support：业务「有效时间」维度 ===
+-- AS OF PERIOD FOR：查询指定业务日期的有效价格
+
+   AS_OF_DATE    PRICE 
+_____________ ________ 
+2025-03-01          99 
+2025-09-01         109 
+2026-06-01         119 
+
+3 rows selected. 
+
+Elapsed: 00:00:00.012
+-- VERSIONS PERIOD FOR ... BETWEEN：查看一个时间区间内的所有版本
+
+   PRICE                        VALID_START                          VALID_END 
+________ __________________________________ __________________________________ 
+      99 01-JAN-25 12.00.00.000000000 AM    30-JUN-25 11.59.59.000000000 PM    
+     109 01-JUL-25 12.00.00.000000000 AM    31-DEC-25 11.59.59.000000000 PM    
+     119 01-JAN-26 12.00.00.000000000 AM                                       
+
+3 rows selected. 
+
+Elapsed: 00:00:00.005
+-- 数据变更范式（文档 Example 1-2）：关旧区间 + 开新区间，绝不覆盖历史
+
+1 row updated.
+
+Elapsed: 00:00:00.004
+
+1 row inserted.
+
+Elapsed: 00:00:00.002
+
+Commit complete.
+
+Elapsed: 00:00:00.001
+
+   PRICE 
+________ 
+     119 
+
+1 row selected. 
+
+Elapsed: 00:00:00.003
+
+   PRICE 
+________ 
+     129 
+
+1 row selected. 
+
+Elapsed: 00:00:00.005
+-- 会话级可见性：ALL / CURRENT / ASOF（动态调用以兼容 ADB 权限限制）
+ALL 可见版本数=4 (预期 4)
+CURRENT 有效价格=119 (预期 119)
+ASOF 2025-09-01 有效价格=109 (预期 109)
+
+
+PL/SQL procedure successfully completed.
+
+Elapsed: 00:00:00.021
+=== 特殊场景选型清单 ===
+1. 行级「最新/排名/环比」-> SQL 解析函数，替代相关子查询；
+2. 固定报表聚合、需对应用透明提速 -> 物化视图 + 查询重写 + FAST 刷新；
+3. 超大表按时间增长与清理 -> 分区（裁剪 / 本地索引 / DROP 分区）；
+4. 保险生效期、价目表、员工任职期 -> Temporal Validity（有效时间维度）；
+5. 有效时间管「业务语义」，Flashback/FBA 管「数据库事务历史」，两者互补。
+Elapsed: 00:00:00.025

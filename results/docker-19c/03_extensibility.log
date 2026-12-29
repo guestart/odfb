@@ -1,0 +1,201 @@
+=== A. 概念对照：前向兼容 (Forward Compatible) vs 可扩展 (Extensible) ===
+
+   CUST_ID          SKU    BUNDLE_V2_IGNORED_BY_V1 
+__________ ____________ __________________________ 
+       125 SKU-00125    HOME-SET                   
+       130 SKU-00130    HOME-SET                   
+       135 SKU-00135    HOME-SET                   
+       140 SKU-00140    HOME-SET                   
+       145 SKU-00145    HOME-SET                   
+
+5 rows selected. 
+
+
+Table DEMO_CUSTOMERS altered.
+
+
+Index DEMO_IX_CUST_LOYALTY created.
+
+=== B. 对象关系特性：ADT 规格(spec)与实现(body)分离 ===
+
+Type DEMO_MONEY_T compiled
+
+
+Type Body DEMO_MONEY_T compiled
+
+
+Table DEMO_PRODUCTS_EXT created.
+
+
+50 rows inserted.
+
+
+Commit complete.
+
+
+   PROD_ID     USD_PRICE       CNY_MONEY 
+__________ _____________ _______________ 
+         1 USD 57.99     CNY 417.53      
+         2 USD 94.99     CNY 683.93      
+         3 USD 131.99    CNY 950.33      
+         4 USD 168.99    CNY 1,216.73    
+         5 USD 205.99    CNY 1,483.13    
+
+5 rows selected. 
+
+-- 扩展 1：只替换 TYPE BODY（v1 汇率 7.20 -> v2 汇率 7.05），spec 与所有调用方不变
+
+Type Body DEMO_MONEY_T compiled
+
+
+   PROD_ID    CNY_AFTER_UPGRADE 
+__________ ____________________ 
+         1 CNY 408.83           
+         2 CNY 669.68           
+         3 CNY 930.53           
+         4 CNY 1,191.38         
+         5 CNY 1,452.23         
+
+5 rows selected. 
+
+-- 扩展 2：用 ALTER TYPE ... ADD MEMBER FUNCTION 为 ADT 增加新方法
+-- 旧方法签名、既有表列与所有调用方 SQL 均不受影响
+
+Type DEMO_MONEY_T altered.
+
+
+Type Body DEMO_MONEY_T compiled
+
+
+Table DEMO_PRODUCTS_EXT altered.
+
+
+   PROD_ID           USD    USD_WITH_TAX 
+__________ _____________ _______________ 
+         1 USD 57.99     USD 65.53       
+         2 USD 94.99     USD 107.34      
+         3 USD 131.99    USD 149.15      
+         4 USD 168.99    USD 190.96      
+         5 USD 205.99    USD 232.77      
+
+5 rows selected. 
+
+=== C. 用户自定义 SQL 函数（UDF）：只改实现，不改调用方 SQL ===
+
+Function DEMO_DISCOUNT compiled
+
+
+     TIER    COUNT(*)    V1_PAYABLE 
+_________ ___________ _____________ 
+BRONZE             50       45774.5 
+GOLD               50         41467 
+SILVER             50       44863.5 
+VIP                50       46924.5 
+
+4 rows selected. 
+
+
+Function DEMO_DISCOUNT compiled
+
+
+     TIER    COUNT(*)    V2_PAYABLE 
+_________ ___________ _____________ 
+BRONZE             50       45774.5 
+GOLD               50         41467 
+SILVER             50       44863.5 
+VIP                50       37539.5 
+
+4 rows selected. 
+
+=== D. 用户自定义聚合函数（ODCIAggregate 接口）：扩展 SQL 聚合能力 ===
+
+Type DEMO_NUM_TAB compiled
+
+
+Type DEMO_MEDIAN_IMPL compiled
+
+
+Type Body DEMO_MEDIAN_IMPL compiled
+
+
+Function DEMO_MEDIAN compiled
+
+
+   REGION       N    AVG_AMT    MEDIAN_AMT 
+_________ _______ __________ _____________ 
+EAST         1250     777.14           624 
+NORTH        1250     776.28           614 
+SOUTH        1250     776.01         630.5 
+WEST         1250     782.18           604 
+
+4 rows selected. 
+
+=== E. Data Cartridges：Oracle Text 域索引插件（CTXSYS.CONTEXT）===
+
+Index DEMO_IX_PRODUCTS_DESC created.
+
+
+   PROD_ID                        PROD_NAME    RELEVANCE 
+__________ ________________________________ ____________ 
+         5 Waterproof Hiking Backpack 5                5 
+        10 Waterproof Hiking Backpack 10               5 
+        15 Waterproof Hiking Backpack 15               5 
+        20 Waterproof Hiking Backpack 20               5 
+        50 Waterproof Hiking Backpack 50               5 
+        30 Waterproof Hiking Backpack 30               5 
+        35 Waterproof Hiking Backpack 35               5 
+        40 Waterproof Hiking Backpack 40               5 
+        45 Waterproof Hiking Backpack 45               5 
+        25 Waterproof Hiking Backpack 25               5 
+
+10 rows selected. 
+
+
+   PROD_ID 
+__________ 
+         5 
+        10 
+        15 
+        20 
+        25 
+        30 
+        35 
+        40 
+        45 
+        50 
+
+10 rows selected. 
+
+
+                                                                                                              PLAN_TABLE_OUTPUT 
+_______________________________________________________________________________________________________________________________ 
+SQL_ID  0zsy62d6h8b46, child number 0                                                                                           
+-------------------------------------                                                                                           
+SELECT /*+ GATHER_PLAN_STATISTICS */ prod_id FROM   demo_products WHERE                                                         
+CONTAINS(prod_desc, 'waterproof AND hiking') > 0                                                                                
+                                                                                                                                
+Plan hash value: 2748918779                                                                                                     
+                                                                                                                                
+----------------------------------------------------------------------------------------------------------------------------    
+| Id  | Operation                   | Name                  | Starts | E-Rows | Cost (%CPU)| A-Rows |   A-Time   | Buffers |    
+----------------------------------------------------------------------------------------------------------------------------    
+|   0 | SELECT STATEMENT            |                       |      1 |        |     4 (100)|     10 |00:00:00.01 |      11 |    
+|   1 |  TABLE ACCESS BY INDEX ROWID| DEMO_PRODUCTS         |      1 |      1 |     4   (0)|     10 |00:00:00.01 |      11 |    
+|*  2 |   DOMAIN INDEX              | DEMO_IX_PRODUCTS_DESC |      1 |        |     4   (0)|     10 |00:00:00.01 |       9 |    
+----------------------------------------------------------------------------------------------------------------------------    
+                                                                                                                                
+Predicate Information (identified by operation id):                                                                             
+---------------------------------------------------                                                                             
+                                                                                                                                
+   2 - access("CTXSYS"."CONTAINS"("PROD_DESC",'waterproof AND hiking')>0)                                                       
+                                                                                                                                
+
+20 rows selected. 
+
+=== F. External Procedures：见 03_extproc_optional/README.md ===
+外部过程把「调用规范(call spec)」与「实现体(C 共享库)」彻底分离：
+升级算法只需重新编译 .so 并替换库文件，SQL 调用方零改动。
+=== 可扩展清单 ===
+1. 尽早预留扩展点（ADT、UDF、域索引、外部过程），即使首版未全部启用；
+2. 保持调用规范（签名/契约）稳定，只在实现体中演进；
+3. 区分前向兼容（旧版忽略新数据）与可扩展性（旧版可低成本升级）。

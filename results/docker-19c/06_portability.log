@@ -1,0 +1,57 @@
+=== A. 可移植性边界：稳定 API 包把厂商相关的数据逻辑藏起来 ===
+
+Package DEMO_ORDER_API compiled
+
+
+Package Body DEMO_ORDER_API compiled
+
+created order 100002 => {"orderId":100002,"status":"NEW","amount":173.97,"date":"2026-12-26","items":[{"prodId":1,"qty":3,"price":57.99}]}
+cancelled => {"orderId":100002,"status":"CANCELLED","amount":173.97,"date":"2026-12-26","items":[{"prodId":1,"qty":3,"price":57.99}]}
+
+
+PL/SQL procedure successfully completed.
+
+
+Commit complete.
+
+=== B. 跨操作系统 / 跨语言一致性验证 ===
+
+                                                                   BANNER 
+_________________________________________________________________________ 
+Oracle Database 19c Enterprise Edition Release 19.0.0.0.0 - Production    
+
+1 row selected. 
+
+
+   COMPATIBLE_PARAMETER 
+_______________________ 
+19.0.0                  
+
+1 row selected. 
+
+=== C. 标准 SQL vs 厂商专有 SQL：把可迁移性留在边界层 ===
+
+   STD_DEFAULT    STD_YEAR 
+______________ ___________ 
+DEFAULT               2026 
+
+1 row selected. 
+
+
+   ORA_DEFAULT    ORA_YEAR 
+______________ ___________ 
+DEFAULT        2026        
+
+1 row selected. 
+
+=== D. 文件系统路径也可移植：用 DIRECTORY 对象而非硬编码路径 ===
+
+
+0 rows selected. 
+
+=== 可移植性设计清单 ===
+1. 明确区分「可移植的 UI/应用逻辑」与「针对本库优化的数据逻辑」；
+2. 用稳定的存储过程/API 包隔离厂商特性，对外输出标量、JSON、游标；
+3. 边界层优先使用 ANSI SQL（FETCH FIRST / COALESCE / EXTRACT）；
+4. 文件路径用 DIRECTORY 对象，字符/时间处理用 NLS 参数而非 OS 依赖；
+5. 如实评估：PL/SQL 可跨 OS 与语言移植，但不保证跨数据库厂商直接移植。

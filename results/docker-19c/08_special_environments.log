@@ -1,0 +1,291 @@
+=== A. OLTP 环境：3NF + 少量索引 + 短事务 + 归档 ===
+
+Table DEMO_OLTP_ORDERS created.
+
+Elapsed: 00:00:00.018
+
+Table DEMO_OLTP_ORDERS altered.
+
+Elapsed: 00:00:00.012
+
+Index DEMO_OLTP_IX_CUST created.
+
+Elapsed: 00:00:00.011
+
+PL/SQL procedure successfully completed.
+
+Elapsed: 00:00:00.043
+OLTP 500 次单行 INSERT:     0.010 s
+OLTP 500 次主键点查:     0.010 s
+
+
+PL/SQL procedure successfully completed.
+
+Elapsed: 00:00:00.020
+
+Table DEMO_ORDERS_ARCHIVE created.
+
+Elapsed: 00:00:00.011
+
+2,626 rows inserted.
+
+Elapsed: 00:00:00.008
+
+2,626 rows deleted.
+
+Elapsed: 00:00:00.021
+
+Commit complete.
+
+Elapsed: 00:00:00.007
+
+        TBL    ROWS_CNT 
+___________ ___________ 
+OLTP 在线表           2874 
+归档表                2626 
+
+2 rows selected. 
+
+Elapsed: 00:00:00.006
+
+   COUNT(*) 
+___________ 
+          0 
+
+1 row selected. 
+
+Elapsed: 00:00:00.007
+
+                                                                                                                          PLAN_TABLE_OUTPUT 
+___________________________________________________________________________________________________________________________________________ 
+SQL_ID  5tg58yjhj5awz, child number 0                                                                                                       
+-------------------------------------                                                                                                       
+SELECT /*+ GATHER_PLAN_STATISTICS */ COUNT(*) FROM ( SELECT o.order_id,                                                                     
+c.cust_name, i.prod_id, i.qty, p.prod_name FROM   demo_oltp_orders o                                                                        
+JOIN   demo_customers c    ON c.cust_id = o.cust_id JOIN                                                                                    
+demo_order_items i  ON i.order_id = o.order_id JOIN   demo_products p                                                                       
+  ON p.prod_id = i.prod_id WHERE  o.cust_id = 42 AND o.order_id =                                                                           
+(SELECT MAX(order_id) FROM demo_oltp_orders WHERE cust_id = 42))                                                                            
+                                                                                                                                            
+Plan hash value: 595433116                                                                                                                  
+                                                                                                                                            
+----------------------------------------------------------------------------------------------------------------------------------------    
+| Id  | Operation                                 | Name                | Starts | E-Rows | Cost (%CPU)| A-Rows |   A-Time   | Buffers |    
+----------------------------------------------------------------------------------------------------------------------------------------    
+|   0 | SELECT STATEMENT                          |                     |      1 |        |     7 (100)|      1 |00:00:00.01 |      13 |    
+|   1 |  SORT AGGREGATE                           |                     |      1 |      1 |            |      1 |00:00:00.01 |      13 |    
+|   2 |   NESTED LOOPS                            |                     |      1 |      2 |     3   (0)|      0 |00:00:00.01 |      13 |    
+|   3 |    NESTED LOOPS                           |                     |      1 |      1 |     2   (0)|      1 |00:00:00.01 |      11 |    
+|*  4 |     INDEX UNIQUE SCAN                     | SYS_C008837         |      1 |      1 |     1   (0)|      1 |00:00:00.01 |       2 |    
+|*  5 |     TABLE ACCESS BY INDEX ROWID           | DEMO_OLTP_ORDERS    |      1 |      1 |     1   (0)|      1 |00:00:00.01 |       9 |    
+|*  6 |      INDEX UNIQUE SCAN                    | DEMO_OLTP_ORDERS_PK |      1 |      1 |     0   (0)|      1 |00:00:00.01 |       8 |    
+|   7 |       SORT AGGREGATE                      |                     |      1 |      1 |            |      1 |00:00:00.01 |       6 |    
+|   8 |        TABLE ACCESS BY INDEX ROWID BATCHED| DEMO_OLTP_ORDERS    |      1 |      3 |     4   (0)|      6 |00:00:00.01 |       6 |    
+|*  9 |         INDEX RANGE SCAN                  | DEMO_OLTP_IX_CUST   |      1 |      3 |     1   (0)|      6 |00:00:00.01 |       2 |    
+|* 10 |    INDEX RANGE SCAN                       | DEMO_ORDER_ITEMS_PK |      1 |      2 |     1   (0)|      0 |00:00:00.01 |       2 |    
+----------------------------------------------------------------------------------------------------------------------------------------    
+                                                                                                                                            
+Predicate Information (identified by operation id):                                                                                         
+---------------------------------------------------                                                                                         
+                                                                                                                                            
+   4 - access("C"."CUST_ID"=42)                                                                                                             
+   5 - filter("O"."CUST_ID"=42)                                                                                                             
+   6 - access("O"."ORDER_ID"=)                                                                                                              
+   9 - access("CUST_ID"=42)                                                                                                                 
+  10 - access("I"."ORDER_ID"="O"."ORDER_ID")                                                                                                
+                                                                                                                                            
+Note                                                                                                                                        
+-----                                                                                                                                       
+   - this is an adaptive plan                                                                                                               
+                                                                                                                                            
+
+40 rows selected. 
+
+Elapsed: 00:00:00.030
+=== B. DW 环境：星型模型 + 派生/汇总数据 + 位图索引 + 批量 ETL ===
+
+Table DEMO_DW_DIM_DATE created.
+
+Elapsed: 00:00:00.008
+
+Table DEMO_DW_DIM_PRODUCT created.
+
+Elapsed: 00:00:00.007
+
+Table DEMO_DW_DIM_CUSTOMER created.
+
+Elapsed: 00:00:00.007
+
+Table DEMO_DW_FACT_SALES created.
+
+Elapsed: 00:00:00.008
+
+25 rows inserted.
+
+Elapsed: 00:00:00.065
+
+50 rows inserted.
+
+Elapsed: 00:00:00.005
+
+2,000 rows inserted.
+
+Elapsed: 00:00:00.007
+
+200,000 rows inserted.
+
+Elapsed: 00:00:00.398
+
+Commit complete.
+
+Elapsed: 00:00:00.010
+
+INDEX DEMO_DW_BIX_CHANNEL created.
+
+Elapsed: 00:00:00.046
+
+INDEX DEMO_DW_BIX_REGION created.
+
+Elapsed: 00:00:00.039
+
+INDEX DEMO_DW_BIX_MONTH created.
+
+Elapsed: 00:00:00.035
+
+PL/SQL procedure successfully completed.
+
+Elapsed: 00:00:00.371
+
+547 rows merged.
+
+Elapsed: 00:00:00.050
+
+Commit complete.
+
+Elapsed: 00:00:00.003
+
+   CAL_YEAR    CATEGORY    CHANNEL       SALES       PROFIT 
+___________ ___________ __________ ___________ ____________ 
+       2024 HOME        APP              25464       8912.4 
+       2024 HOME        WEB              21600         7560 
+       2024 HOME                         47064      16472.4 
+       2024 APPAREL     APP              46224      16178.4 
+       2024 APPAREL     WEB              47280        16548 
+       2024 APPAREL                      93504      32726.4 
+       2024                             140568      49198.8 
+       2025 BAGS        APP            2181900       763665 
+       2025 BAGS        WEB            2346060       821121 
+       2025 BAGS                       4527960      1584786 
+       2025 HOME        APP             925776     324021.6 
+       2025 HOME        WEB             794736     278157.6 
+       2025 HOME                       1720512     602179.2 
+       2025 AUDIO       APP             456420       159747 
+       2025 AUDIO       WEB             388340       135919 
+       2025 AUDIO                       844760       295666 
+       2025 SHOES       APP            1187928     415774.8 
+       2025 SHOES       WEB            1289940       451479 
+       2025 SHOES                      2477868     867253.8 
+       2025 APPAREL     APP            1613232     564631.2 
+       2025 APPAREL     WEB            1746816     611385.6 
+       2025 APPAREL                    3360048    1176016.8 
+       2025                           12931148    4525901.8 
+       2026 BAGS        APP            2119560       741846 
+       2026 BAGS        WEB            2286360       800226 
+       2026 BAGS                       4405920      1542072 
+       2026 HOME        APP             928656     325029.6 
+       2026 HOME        WEB             796656     278829.6 
+       2026 HOME                       1725312     603859.2 
+       2026 AUDIO       APP             443520       155232 
+       2026 AUDIO       WEB             378340       132419 
+       2026 AUDIO                       821860       287651 
+       2026 SHOES       APP            1151928     403174.8 
+       2026 SHOES       WEB            1250568     437698.8 
+       2026 SHOES                      2402496     840873.6 
+       2026 APPAREL     APP            1619616     566865.6 
+       2026 APPAREL     WEB            1752576     613401.6 
+       2026 APPAREL                    3372192    1180267.2 
+       2026                           12727780      4454723 
+                                      25799496    9029823.6 
+
+40 rows selected. 
+
+Elapsed: 00:00:00.037
+
+                                                                                                                                PLAN_TABLE_OUTPUT 
+_________________________________________________________________________________________________________________________________________________ 
+SQL_ID  c1bj5mc5nf700, child number 0                                                                                                             
+-------------------------------------                                                                                                             
+SELECT /*+ GATHER_PLAN_STATISTICS */        d.cal_year, p.category,                                                                               
+f.channel,        SUM(f.amount) AS sales, SUM(f.gross_profit) AS profit                                                                           
+FROM   demo_dw_fact_sales f JOIN   demo_dw_dim_date d    ON d.month_key                                                                           
+= f.month_key JOIN   demo_dw_dim_product p ON p.prod_id   = f.prod_id                                                                             
+WHERE  f.region = 'EAST'   AND  f.channel IN ('WEB', 'APP') GROUP  BY                                                                             
+ROLLUP(d.cal_year, p.category, f.channel)                                                                                                         
+                                                                                                                                                  
+Plan hash value: 3808205315                                                                                                                       
+                                                                                                                                                  
+----------------------------------------------------------------------------------------------------------------------------------------------    
+| Id  | Operation            | Name                | Starts | E-Rows | Cost (%CPU)| A-Rows |   A-Time   | Buffers |  OMem |  1Mem | Used-Mem |    
+----------------------------------------------------------------------------------------------------------------------------------------------    
+|   0 | SELECT STATEMENT     |                     |      1 |        |   348 (100)|     40 |00:00:00.03 |    1226 |       |       |          |    
+|   1 |  SORT GROUP BY ROLLUP|                     |      1 |     15 |   348   (2)|     40 |00:00:00.03 |    1226 |  4096 |  4096 | 4096  (0)|    
+|*  2 |   HASH JOIN          |                     |      1 |  33333 |   346   (1)|  33333 |00:00:00.02 |    1226 |  1797K|  1797K| 1614K (0)|    
+|   3 |    TABLE ACCESS FULL | DEMO_DW_DIM_PRODUCT |      1 |     50 |     3   (0)|     50 |00:00:00.01 |       6 |       |       |          |    
+|*  4 |    HASH JOIN         |                     |      1 |  33333 |   343   (1)|  33333 |00:00:00.02 |    1220 |  1355K|  1355K| 2685K (0)|    
+|   5 |     TABLE ACCESS FULL| DEMO_DW_DIM_DATE    |      1 |     25 |     3   (0)|     25 |00:00:00.01 |       6 |       |       |          |    
+|*  6 |     TABLE ACCESS FULL| DEMO_DW_FACT_SALES  |      1 |  33333 |   340   (1)|  33333 |00:00:00.01 |    1214 |       |       |          |    
+----------------------------------------------------------------------------------------------------------------------------------------------    
+                                                                                                                                                  
+Predicate Information (identified by operation id):                                                                                               
+---------------------------------------------------                                                                                               
+                                                                                                                                                  
+   2 - access("P"."PROD_ID"="F"."PROD_ID")                                                                                                        
+   4 - access("D"."MONTH_KEY"="F"."MONTH_KEY")                                                                                                    
+   6 - filter(("F"."REGION"='EAST' AND INTERNAL_FUNCTION("F"."CHANNEL")))                                                                         
+                                                                                                                                                  
+Note                                                                                                                                              
+-----                                                                                                                                             
+   - this is an adaptive plan                                                                                                                     
+                                                                                                                                                  
+
+34 rows selected. 
+
+Elapsed: 00:00:00.025
+DW : 多维即席聚合(ROLLUP)                        rows=52       avg=    0.032 ms/call
+
+
+PL/SQL procedure successfully completed.
+
+Elapsed: 00:00:00.204
+=== C. 对照实验结论（写入对比表）===
+
+0 rows deleted.
+
+Elapsed: 00:00:00.004
+
+1 row inserted.
+
+Elapsed: 00:00:00.056
+
+1 row inserted.
+
+Elapsed: 00:00:00.026
+
+Commit complete.
+
+Elapsed: 00:00:00.002
+
+         ENV_TYPE    INDEX_COUNT    TABLE_COUNT    NORMAL_FORM    AVG_MS                                NOTE 
+_________________ ______________ ______________ ______________ _________ ___________________________________ 
+OLTP                          12              6 3NF                  0.2 少量索引、多表 join、绑定变量单行 DML、历史数据归档      
+DATA_WAREHOUSE                 7              4 STAR_SCHEMA           30 星型反规范化、位图索引、派生/汇总字段、批量 ETL 与即席查询    
+
+2 rows selected. 
+
+Elapsed: 00:00:00.007
+=== 环境设计清单 ===
+1. 先判定负载类型（事务型 vs 分析型），不要混用同一张表承接两类负载；
+2. OLTP：规范化 + 最少索引 + 短事务 + 绑定变量 + 归档历史数据；
+3. DW：星型模型 + 位图/B-tree 多索引 + 预计算汇总 + APPEND/MERGE 批量 ETL；
+4. 混合负载可考虑读写分离 / Active Data Guard 或 HTAP 架构分流。
+Elapsed: 00:00:00.010

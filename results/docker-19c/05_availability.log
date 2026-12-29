@@ -1,0 +1,56 @@
+=== A. 可靠性：事务设计（ FOR UPDATE 锁 + SAVEPOINT + 精确异常回滚）===
+
+Procedure DEMO_CREATE_ORDER compiled
+
+成功下单 order_id = 100001
+预期失败：ORA-20051: Insufficient stock for prod_id=1
+
+
+PL/SQL procedure successfully completed.
+
+
+   QTY_AVAILABLE 
+________________ 
+             511 
+
+1 row selected. 
+
+
+Commit complete.
+
+=== B. 可恢复性：Flashback Query 检测误操作 + Flashback Table 一键恢复 ===
+
+Table DEMO_ORDERS altered.
+
+PAID 订单数：事故前=5000，误操作后=4972
+AS OF SCN 2643589 看到 PAID 订单数=5000
+order_id=1 在事故区间的版本数=2
+FLASHBACK TABLE 完成，PAID 订单数恢复为=5000
+
+
+PL/SQL procedure successfully completed.
+
+=== C. 长期历史保留（Flashback Data Archive / Total Recall，DBA 级）===
+=== D. 连续运行：Application Continuity / Transaction Guard（DBA + 客户端）===
+=== E. 及时错误检测：应用级健康巡检（当前 schema 可直接运行）===
+
+Procedure DEMO_HEALTHCHECK compiled
+
+
+PL/SQL procedure successfully completed.
+
+
+             CHECK_NAME    SEVERITY                     FINDING 
+_______________________ ___________ ___________________________ 
+INVALID_OBJECTS         OK          invalid objects = 0         
+DISABLED_CONSTRAINTS    OK          disabled constraints = 0    
+UNUSABLE_INDEXES        OK          unusable indexes = 0        
+
+3 rows selected. 
+
+=== 高可用设计清单 ===
+1. 事务用行锁+保存点保证一致性，失败只回滚最小粒度；
+2. Flashback Query 快速定位误操作，Flashback Table 秒级恢复，FBA 满足长期合规；
+3. 巡检任务主动发现无效对象/禁用约束/不可用索引；
+4. 用 AC/TAC + Transaction Guard 掩盖计划内与计划外中断；
+5. 关键业务配合 RAC / Data Guard 做站点级容灾（RPO/RTO 写进设计目标）。

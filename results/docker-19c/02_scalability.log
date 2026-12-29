@@ -1,0 +1,189 @@
+=== A. 反例：拼接字面量 SQL —— 硬解析风暴耗尽共享池与 CPU ===
+
+PL/SQL procedure successfully completed.
+
+Elapsed: 00:00:00.010
+BAD  : 300 次字面量查询耗时     0.200 s，产生 300 条不同 SQL
+
+
+PL/SQL procedure successfully completed.
+
+Elapsed: 00:00:00.221
+=== B. 正例：绑定变量 —— 一次解析、多次执行（软解析）===
+
+PL/SQL procedure successfully completed.
+
+Elapsed: 00:00:00.009
+GOOD : 300 次绑定变量查询耗时     0.000 s，仅 1 条共享 SQL
+
+
+PL/SQL procedure successfully completed.
+
+Elapsed: 00:00:00.017
+=== C. 共享池验证（需要 SELECT_CATALOG_ROLE / V_$SQL 读权限）===
+ACTION=BIND_VARIABLE  SQL_ID数=5  执行次数=303
+ACTION=LITERAL_SQL  SQL_ID数=301  执行次数=301
+
+
+PL/SQL procedure successfully completed.
+
+Elapsed: 00:00:00.079
+
+PL/SQL procedure successfully completed.
+
+Elapsed: 00:00:00.008
+=== D. 分区扩展：INTERVAL 分区让数据增长无需手工建分区 ===
+
+   PARTITION_CNT    FIRST_PART    LAST_PART 
+________________ _____________ ____________ 
+              25 P_INIT        SYS_P492     
+
+1 row selected. 
+
+Elapsed: 00:00:00.025
+
+   SUM(AMOUNT) 
+______________ 
+       5405610 
+
+1 row selected. 
+
+Elapsed: 00:00:00.018
+
+                                                                                                                       PLAN_TABLE_OUTPUT 
+________________________________________________________________________________________________________________________________________ 
+SQL_ID  1phdufh3d82s2, child number 0                                                                                                    
+-------------------------------------                                                                                                    
+SELECT /*+ GATHER_PLAN_STATISTICS */ SUM(amount) FROM demo_sales_part                                                                    
+WHERE sale_date >= TRUNC(SYSDATE, 'MM') AND sale_date <                                                                                  
+ADD_MONTHS(TRUNC(SYSDATE, 'MM'), 1)                                                                                                      
+                                                                                                                                         
+Plan hash value: 3533813726                                                                                                              
+                                                                                                                                         
+-------------------------------------------------------------------------------------------------------------------------------------    
+| Id  | Operation                  | Name            | Starts | E-Rows | Cost (%CPU)| Pstart| Pstop | A-Rows |   A-Time   | Buffers |    
+-------------------------------------------------------------------------------------------------------------------------------------    
+|   0 | SELECT STATEMENT           |                 |      1 |        |    18 (100)|       |       |      1 |00:00:00.01 |      44 |    
+|   1 |  SORT AGGREGATE            |                 |      1 |      1 |            |       |       |      1 |00:00:00.01 |      44 |    
+|*  2 |   FILTER                   |                 |      1 |        |            |       |       |   7123 |00:00:00.01 |      44 |    
+|   3 |    PARTITION RANGE ITERATOR|                 |      1 |   7123 |    18   (0)|   KEY |   KEY |   7123 |00:00:00.01 |      44 |    
+|*  4 |     TABLE ACCESS FULL      | DEMO_SALES_PART |      1 |   7123 |    18   (0)|   KEY |   KEY |   7123 |00:00:00.01 |      44 |    
+-------------------------------------------------------------------------------------------------------------------------------------    
+                                                                                                                                         
+Predicate Information (identified by operation id):                                                                                      
+---------------------------------------------------                                                                                      
+                                                                                                                                         
+   2 - filter(ADD_MONTHS(TRUNC(SYSDATE@!,'fmmm'),1)>TRUNC(SYSDATE@!,'fmmm'))                                                             
+   4 - filter(("SALE_DATE">=TRUNC(SYSDATE@!,'fmmm') AND "SALE_DATE"<ADD_MONTHS(TRUNC(SYSDATE@!,'fmmm'),1)))                              
+                                                                                                                                         
+
+24 rows selected. 
+
+Elapsed: 00:00:00.025
+
+   SUM(AMOUNT) 
+______________ 
+      51697814 
+
+1 row selected. 
+
+Elapsed: 00:00:00.012
+
+                                                                                                                 PLAN_TABLE_OUTPUT 
+__________________________________________________________________________________________________________________________________ 
+SQL_ID  gjmfbmu970vsz, child number 0                                                                                              
+-------------------------------------                                                                                              
+SELECT /*+ GATHER_PLAN_STATISTICS */ SUM(amount) FROM demo_sales_part                                                              
+WHERE channel = 'WEB'                                                                                                              
+                                                                                                                                   
+Plan hash value: 904397185                                                                                                         
+                                                                                                                                   
+-------------------------------------------------------------------------------------------------------------------------------    
+| Id  | Operation            | Name            | Starts | E-Rows | Cost (%CPU)| Pstart| Pstop | A-Rows |   A-Time   | Buffers |    
+-------------------------------------------------------------------------------------------------------------------------------    
+|   0 | SELECT STATEMENT     |                 |      1 |        |   443 (100)|       |       |      1 |00:00:00.01 |    1199 |    
+|   1 |  SORT AGGREGATE      |                 |      1 |      1 |            |       |       |      1 |00:00:00.01 |    1199 |    
+|   2 |   PARTITION RANGE ALL|                 |      1 |  66667 |   443   (1)|     1 |1048575|  66666 |00:00:00.01 |    1199 |    
+|*  3 |    TABLE ACCESS FULL | DEMO_SALES_PART |     25 |  66667 |   443   (1)|     1 |1048575|  66666 |00:00:00.01 |    1199 |    
+-------------------------------------------------------------------------------------------------------------------------------    
+                                                                                                                                   
+Predicate Information (identified by operation id):                                                                                
+---------------------------------------------------                                                                                
+                                                                                                                                   
+   3 - filter("CHANNEL"='WEB')                                                                                                     
+                                                                                                                                   
+
+21 rows selected. 
+
+Elapsed: 00:00:00.019
+PART Pruning : 限定月份(1 分区)                  rows=7123     avg=    0.001 ms/call
+NO Pruning   : 全部分区扫描                      rows=66666    avg=    0.003 ms/call
+
+
+PL/SQL procedure successfully completed.
+
+Elapsed: 00:00:00.052
+=== E. 并行扩展：把大扫描拆成多个并行执行单元 ===
+
+   REGION    SUM(AMOUNT)    COUNT(*) 
+_________ ______________ ___________ 
+SOUTH           38847920       50000 
+EAST            38899040       50000 
+NORTH           38947920       50000 
+WEST            39197120       50000 
+
+4 rows selected. 
+
+Elapsed: 00:00:00.021
+
+                                                                                                                                PLAN_TABLE_OUTPUT 
+_________________________________________________________________________________________________________________________________________________ 
+SQL_ID  fdkmn41h5wc81, child number 0                                                                                                             
+-------------------------------------                                                                                                             
+SELECT /*+ GATHER_PLAN_STATISTICS PARALLEL(4) */ region, SUM(amount),                                                                             
+COUNT(*) FROM   demo_sales_part GROUP  BY region                                                                                                  
+                                                                                                                                                  
+Plan hash value: 3525965470                                                                                                                       
+                                                                                                                                                  
+----------------------------------------------------------------------------------------------------------------------------------------------    
+| Id  | Operation                | Name            | Starts | E-Rows | Cost (%CPU)| A-Rows |   A-Time   | Buffers |  OMem |  1Mem | Used-Mem |    
+----------------------------------------------------------------------------------------------------------------------------------------------    
+|   0 | SELECT STATEMENT         |                 |      1 |        |   125 (100)|      4 |00:00:00.02 |      75 |       |       |          |    
+|   1 |  PX COORDINATOR          |                 |      1 |        |            |      4 |00:00:00.02 |      75 | 73728 | 73728 |          |    
+|   2 |   PX SEND QC (RANDOM)    | :TQ10001        |      0 |      4 |   125   (2)|      0 |00:00:00.01 |       0 |       |       |          |    
+|   3 |    HASH GROUP BY         |                 |      0 |      4 |   125   (2)|      0 |00:00:00.01 |       0 |  1088K|  1088K|          |    
+|   4 |     PX RECEIVE           |                 |      0 |      4 |   125   (2)|      0 |00:00:00.01 |       0 |       |       |          |    
+|   5 |      PX SEND HASH        | :TQ10000        |      0 |      4 |   125   (2)|      0 |00:00:00.01 |       0 |       |       |          |    
+|   6 |       HASH GROUP BY      |                 |      0 |      4 |   125   (2)|      0 |00:00:00.01 |       0 |  1080K|  1080K| 1553K (0)|    
+|   7 |        PX BLOCK ITERATOR |                 |      0 |    200K|   123   (0)|      0 |00:00:00.01 |       0 |       |       |          |    
+|*  8 |         TABLE ACCESS FULL| DEMO_SALES_PART |      0 |    200K|   123   (0)|      0 |00:00:00.01 |       0 |       |       |          |    
+----------------------------------------------------------------------------------------------------------------------------------------------    
+                                                                                                                                                  
+Predicate Information (identified by operation id):                                                                                               
+---------------------------------------------------                                                                                               
+                                                                                                                                                  
+   8 - access(:Z>=:Z AND :Z<=:Z)                                                                                                                  
+                                                                                                                                                  
+Note                                                                                                                                              
+-----                                                                                                                                             
+   - Degree of Parallelism is 4 because of hint                                                                                                   
+                                                                                                                                                  
+
+30 rows selected. 
+
+Elapsed: 00:00:00.020
+PARALLEL(4) : 全表聚合                           rows=4        avg=    0.014 ms/call
+SERIAL      : 全表聚合                           rows=4        avg=    0.011 ms/call
+
+
+PL/SQL procedure successfully completed.
+
+Elapsed: 00:00:00.287
+=== F. 连接与共享服务器扩展（DBA 权限，按需在测试库执行）===
+=== 扩展清单 ===
+1. 所有应用 SQL 使用绑定变量（共享池可线性扩展）；
+2. 按自然生命周期分区（INTERVAL 自动扩容 + 分区裁剪 + 分区级维护）；
+3. 大扫描用并行操作，短事务保持串行；
+4. 高连接数用共享服务器 / DRCP，多节点用 RAC 服务与负载均衡；
+5. 用与生产数据量成比例的基准测试验证扩展曲线，而非只看单行耗时。
+Elapsed: 00:00:00.311
