@@ -1,0 +1,1164 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>方案 2 · ODFB / Oracle 数据库设计九大目标 — 漫画 × 视频 × SQL Demo × 实测日志</title>
+<meta name="description" content="guestart/odfb 交互主页：漫画故事、有趣视频、生动 SQL Demo 与 Docker Oracle 19.32 实测日志。九大设计目标，反例 vs 正例，15 组真实执行计划。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700;900&family=Noto+Serif+SC:wght@700;900&family=JetBrains+Mono:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#101725; --navy:#0b1220; --navy2:#111c31; --paper:#fff7e8; --paper2:#fffdf7;
+  --red:#c74634; --red2:#e8543a; --teal:#00bfa6; --teal-d:#008f7d; --amber:#ffb224; --blue:#2f7bff;
+  --line:#e7dfcf; --muted:#667085; --shadow:8px 8px 0 #101725; --shadow-sm:4px 4px 0 #101725;
+  --radius:20px;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:"Noto Sans SC",system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;color:var(--ink);background:var(--paper2);line-height:1.65}
+a{color:inherit}
+img{max-width:100%;display:block}
+::selection{background:var(--amber);color:#101725}
+.wrap{width:min(1240px,92vw);margin:0 auto}
+.mono{font-family:"JetBrains Mono",ui-monospace,monospace}
+.kicker{font-family:"JetBrains Mono",monospace;font-size:.78rem;letter-spacing:.22em;text-transform:uppercase;font-weight:800}
+.btn{display:inline-flex;align-items:center;gap:.5rem;border:2px solid var(--ink);border-radius:999px;padding:.72rem 1.35rem;font-weight:900;text-decoration:none;background:#fff;box-shadow:3px 3px 0 var(--ink);transition:.18s;cursor:pointer;font-size:.95rem}
+.btn:hover{transform:translate(-1px,-1px);box-shadow:5px 5px 0 var(--ink)}
+.btn:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--ink)}
+.btn-red{background:var(--red2);color:#fff}
+.btn-dark{background:var(--ink);color:#fff}
+.btn-teal{background:var(--teal);color:#06251f}
+.btn-amber{background:var(--amber);color:#3a2400}
+.btn-ghost{box-shadow:none}
+.chip{display:inline-flex;align-items:center;gap:.4rem;border:1.5px solid var(--ink);border-radius:999px;padding:.28rem .8rem;font-size:.8rem;font-weight:800;background:#fff}
+.chip-red{background:#ffe3dd}.chip-teal{background:#c9f5ee}.chip-amber{background:#ffedbe}.chip-dark{background:var(--ink);color:#fff}
+
+/* ---------- top bar ---------- */
+.topbar{position:sticky;top:0;z-index:60;background:rgba(11,18,32,.96);backdrop-filter:blur(10px);color:#fff;border-bottom:3px solid var(--ink)}
+.topbar-in{display:flex;align-items:center;gap:1rem;padding:.7rem 0}
+.logo{display:flex;align-items:center;gap:.65rem;text-decoration:none;font-weight:900;letter-spacing:.04em}
+.logo-badge{width:38px;height:38px;border-radius:10px;background:var(--red2);border:2px solid #fff;display:grid;place-items:center;font-family:"JetBrains Mono",monospace;font-weight:800;font-size:.78rem;transform:rotate(-4deg)}
+.logo small{display:block;font-size:.62rem;font-weight:600;color:#9fb0cc;letter-spacing:.14em;font-family:"JetBrains Mono",monospace}
+.nav{margin-left:auto;display:flex;gap:.35rem;flex-wrap:wrap;align-items:center}
+.nav a{color:#dbe6f7;text-decoration:none;font-size:.9rem;font-weight:700;padding:.45rem .8rem;border-radius:999px}
+.nav a:hover{background:#1d2c49;color:#fff}
+.nav a.active{background:var(--amber);color:#101725}
+.nav .gh{background:var(--red2);color:#fff;border:2px solid #fff}
+.nav .switch-ver{border:2px dashed var(--amber);color:#ffd98f;background:#1d2c49}
+@media(max-width:900px){.nav a:not(.gh):not(.switch-ver){display:none}}
+
+/* ---------- hero ---------- */
+.hero{background:radial-gradient(900px 480px at 85% -10%,#27436e 0%,transparent 60%),linear-gradient(180deg,var(--navy) 0%,#0d1830 100%);color:#fff;overflow:hidden;position:relative}
+.hero::after{content:"";position:absolute;inset:0;background-image:radial-gradient(rgba(255,255,255,.14) 1.2px,transparent 1.3px);background-size:22px 22px;opacity:.35;pointer-events:none}
+.hero-in{position:relative;z-index:2;display:grid;grid-template-columns:1.05fr .95fr;gap:3rem;padding:4.2rem 0 3rem;align-items:center}
+.hero h1{font-family:"Noto Serif SC",serif;font-size:clamp(2.2rem,4.6vw,3.7rem);line-height:1.18;margin:.8rem 0 1rem;font-weight:900}
+.hero h1 .hl{color:var(--amber)}
+.hero h1 .hl2{color:#5eead4;text-decoration:underline;text-decoration-color:var(--red2);text-decoration-thickness:5px;text-underline-offset:6px}
+.hero p.lead{color:#c3d2e8;font-size:1.08rem;max-width:36rem;margin:0 0 1.6rem}
+.hero-ctas{display:flex;gap:.8rem;flex-wrap:wrap;align-items:center}
+.hero-ctas .btn{border-color:#fff;box-shadow:3px 3px 0 rgba(255,255,255,.9)}
+.env-pill{display:inline-flex;gap:.5rem;align-items:center;background:#12233f;border:1.5px solid #35507c;border-radius:999px;padding:.45rem 1rem;font-size:.84rem;color:#bfe9df}
+.dot{width:9px;height:9px;border-radius:50%;background:#2ee6a8;box-shadow:0 0 0 4px rgba(46,230,168,.18);animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.25)}}
+.hero-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:1rem;margin-top:2.2rem}
+.hstat{background:rgba(255,255,255,.06);border:1.5px solid rgba(255,255,255,.18);border-radius:16px;padding:1rem}
+.hstat b{font-size:1.55rem;font-family:"JetBrains Mono",monospace;display:block;color:#fff}
+.hstat span{font-size:.82rem;color:#9fb0cc}
+.hero-art{position:relative}
+.comic-frame{background:#fff;border:3px solid var(--ink);border-radius:18px;overflow:hidden;box-shadow:12px 12px 0 var(--red2);transform:rotate(1.2deg)}
+.comic-frame img{width:100%;height:100%;object-fit:cover;aspect-ratio:16/10}
+.bubble{position:absolute;background:#fff;color:var(--ink);border:2.5px solid var(--ink);border-radius:16px;padding:.55rem .9rem;font-weight:900;font-size:.9rem;box-shadow:3px 3px 0 var(--ink);max-width:230px}
+.bubble::after{content:"";position:absolute;width:14px;height:14px;background:#fff;border-right:2.5px solid var(--ink);border-bottom:2.5px solid var(--ink);transform:rotate(45deg)}
+.b1{top:-18px;left:-14px;transform:rotate(-3deg)}
+.b1::after{bottom:-9px;left:34px}
+.b2{bottom:26px;right:-14px;transform:rotate(2deg);background:var(--amber)}
+.b2::after{top:-9px;right:40px;transform:rotate(225deg);background:var(--amber)}
+.sticker{position:absolute;background:var(--teal);color:#06251f;border:2.5px solid var(--ink);border-radius:999px;padding:.35rem .9rem;font-weight:900;font-size:.82rem;box-shadow:3px 3px 0 var(--ink);transform:rotate(-6deg)}
+.s1{bottom:-14px;left:18px}
+@media(max-width:960px){.hero-in{grid-template-columns:1fr}.hero-stats{grid-template-columns:repeat(2,1fr)}.b2{right:6px}}
+
+/* marquee */
+.marquee{background:var(--amber);border-top:3px solid var(--ink);border-bottom:3px solid var(--ink);overflow:hidden;white-space:nowrap;padding:.55rem 0;font-weight:900}
+.marquee-track{display:inline-block;animation:scroll 26s linear infinite}
+.marquee span{margin:0 1.4rem}
+@keyframes scroll{to{transform:translateX(-50%)}}
+
+/* ---------- sections ---------- */
+section{padding:4.5rem 0}
+.sec-head{max-width:820px;margin-bottom:2.2rem}
+.sec-head h2{font-family:"Noto Serif SC",serif;font-size:clamp(1.7rem,3.4vw,2.5rem);margin:.5rem 0 .6rem;line-height:1.25}
+.sec-head p{color:#475467;margin:0}
+.sec-head .kicker{color:var(--red)}
+.paper-sec{background:var(--paper);background-image:radial-gradient(#e8dcc0 1.2px,transparent 1.3px);background-size:20px 20px}
+.dark-sec{background:var(--navy);color:#e8eef8}
+.dark-sec .sec-head p{color:#9fb0cc}
+
+/* env */
+.env-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:1rem}
+.env-card{background:#fff;border:2.5px solid var(--ink);border-radius:var(--radius);padding:1.25rem;box-shadow:var(--shadow-sm)}
+.env-card .kicker{color:var(--teal-d);font-size:.68rem}
+.env-card b.val{display:block;font-size:1.02rem;margin:.35rem 0 .3rem;word-break:break-all}
+.env-card p{margin:0;font-size:.86rem;color:var(--muted)}
+@media(max-width:1000px){.env-grid{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:560px){.env-grid{grid-template-columns:1fr}}
+.term{background:#0a0f1c;color:#c8f7e9;border:2.5px solid var(--ink);border-radius:18px;box-shadow:var(--shadow);overflow:hidden}
+.term-bar{display:flex;align-items:center;gap:.5rem;background:#16223d;padding:.65rem 1rem;border-bottom:1.5px solid #2b3d61}
+.tdot{width:12px;height:12px;border-radius:50%}
+.term-bar span{margin-left:.5rem;font-size:.8rem;color:#8fa5c8;font-family:"JetBrains Mono",monospace}
+.term pre{margin:0;padding:1.1rem 1.25rem;overflow-x:auto;font-family:"JetBrains Mono",monospace;font-size:.84rem;line-height:1.75;white-space:pre}
+.term .c{color:#6b7f9e}.term .g{color:#2ee6a8}.term .y{color:#ffd166}.term .r{color:#ff8a75}
+.copy-btn{margin-left:auto;background:#1d2c49;color:#dbe6f7;border:1.5px solid #35507c;border-radius:8px;padding:.3rem .7rem;font-size:.78rem;font-weight:800;cursor:pointer;font-family:inherit}
+.copy-btn:hover{background:#2a3f66}
+
+/* comic */
+.cast{display:grid;grid-template-columns:repeat(3,1fr);gap:1rem;margin-bottom:1.8rem}
+.cast-card{border:2.5px solid var(--ink);border-radius:var(--radius);padding:1.1rem 1.25rem;display:flex;gap:1rem;align-items:center;box-shadow:var(--shadow-sm);background:#fff}
+.avatar{width:62px;height:62px;flex:0 0 62px;border-radius:50%;border:3px solid var(--ink);display:grid;place-items:center;font-weight:900;font-size:1.25rem;color:#fff}
+.av1{background:var(--blue)}.av2{background:var(--red2)}.av3{background:var(--teal-d)}
+.cast-card h3{margin:0;font-size:1.05rem}
+.cast-card p{margin:.15rem 0 0;font-size:.85rem;color:var(--muted)}
+@media(max-width:860px){.cast{grid-template-columns:1fr}}
+.reader{border:3px solid var(--ink);border-radius:24px;background:#fff;box-shadow:var(--shadow);overflow:hidden}
+.reader-top{display:flex;align-items:center;gap:1rem;padding:.9rem 1.3rem;background:var(--ink);color:#fff;flex-wrap:wrap}
+.reader-top .ep{font-family:"JetBrains Mono",monospace;font-weight:800;color:var(--amber)}
+.progress{flex:1;height:10px;background:#2b3d61;border-radius:99px;overflow:hidden;min-width:120px}
+.progress i{display:block;height:100%;background:linear-gradient(90deg,var(--teal),var(--amber));width:12.5%;transition:width .4s}
+.reader-main{display:grid;grid-template-columns:1.35fr 1fr;min-height:380px}
+.panel-visual{position:relative;background:#fef3d8;border-right:3px solid var(--ink);overflow:hidden}
+.panel-visual img{width:100%;height:100%;object-fit:cover;min-height:320px}
+.panel-visual .bigtype{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.4rem;text-align:center;padding:2rem;background:radial-gradient(420px 240px at 50% 40%,#fff 0%,rgba(255,247,232,0) 70%)}
+.bigtype .bt{font-family:"JetBrains Mono",monospace;font-size:clamp(2.4rem,6vw,4.2rem);font-weight:800;line-height:1}
+.bigtype .bt small{color:var(--red2)}
+.panel-cap{position:absolute;left:1rem;bottom:1rem;background:#fff;border:2.5px solid var(--ink);border-radius:12px;padding:.5rem .9rem;font-weight:900;box-shadow:3px 3px 0 var(--ink);font-size:.9rem;max-width:82%}
+.panel-side{padding:1.6rem;display:flex;flex-direction:column;gap:1rem}
+.panel-side h3{font-family:"Noto Serif SC",serif;font-size:1.5rem;margin:0;line-height:1.35}
+.dlg{border:2px solid var(--ink);border-radius:16px;padding:.7rem 1rem;font-size:.93rem;position:relative;background:#fff}
+.dlg b{display:block;font-size:.75rem;font-family:"JetBrains Mono",monospace;letter-spacing:.08em;margin-bottom:.15rem}
+.dlg.who-a{background:#eef4ff}.dlg.who-b{background:#ffe9e2}.dlg.who-c{background:#e6fbf4}
+.point-box{background:var(--paper);border:2px dashed var(--red);border-radius:14px;padding:.85rem 1rem;font-size:.9rem}
+.point-box b{color:var(--red)}
+.panel-links{display:flex;gap:.5rem;flex-wrap:wrap;margin-top:auto}
+.panel-links a{font-size:.82rem;font-weight:900;text-decoration:none;border:2px solid var(--ink);border-radius:999px;padding:.4rem .85rem;background:#fff;box-shadow:2px 2px 0 var(--ink)}
+.panel-links a:hover{background:var(--amber)}
+.reader-nav{display:flex;align-items:center;gap:.8rem;padding:1rem 1.3rem;border-top:3px solid var(--ink);background:var(--paper);flex-wrap:wrap}
+.nav-btn{border:2.5px solid var(--ink);background:#fff;border-radius:999px;padding:.55rem 1.2rem;font-weight:900;cursor:pointer;box-shadow:3px 3px 0 var(--ink);font-family:inherit;font-size:.92rem}
+.nav-btn:hover{background:var(--amber)}
+.nav-btn:disabled{opacity:.4;cursor:default;box-shadow:none}
+.thumbs{display:flex;gap:.6rem;padding:1rem 1.3rem;border-top:2px solid var(--line);overflow-x:auto;background:#fff}
+.thumb{flex:0 0 auto;width:118px;border:2.5px solid var(--line);border-radius:12px;overflow:hidden;cursor:pointer;background:#fff;text-align:left;font-family:inherit;padding:0}
+.thumb img{width:100%;height:62px;object-fit:cover}
+.thumb span{display:block;font-size:.72rem;font-weight:800;padding:.35rem .5rem;line-height:1.3}
+.thumb.on{border-color:var(--ink);box-shadow:3px 3px 0 var(--ink)}
+.thumb .ph{height:62px;display:grid;place-items:center;font-family:"JetBrains Mono",monospace;font-weight:800;background:#ffe9bd;font-size:1.1rem}
+@media(max-width:900px){.reader-main{grid-template-columns:1fr}.panel-visual{border-right:none;border-bottom:3px solid var(--ink)}}
+
+/* video */
+.video-grid{display:grid;grid-template-columns:1.5fr 1fr;gap:1.6rem;align-items:start}
+.player{border:3px solid var(--ink);border-radius:22px;overflow:hidden;background:#000;box-shadow:var(--shadow);position:relative}
+.player video{width:100%;aspect-ratio:16/9;display:block;background:#000}
+.player-meta{padding:1rem 1.3rem;background:#fff;border-top:3px solid var(--ink)}
+.player-meta h3{margin:0 0 .2rem;font-size:1.15rem}
+.player-meta p{margin:0;color:var(--muted);font-size:.9rem}
+.play-overlay{position:absolute;inset:0;display:grid;place-items:center;background:rgba(10,15,28,.35);cursor:pointer;border:none}
+.play-overlay .bigplay{width:84px;height:84px;border-radius:50%;background:var(--red2);border:3.5px solid #fff;display:grid;place-items:center;box-shadow:0 10px 30px rgba(0,0,0,.4);transition:.2s}
+.play-overlay:hover .bigplay{transform:scale(1.08)}
+.subtitle-bar{background:var(--ink);color:var(--amber);text-align:center;font-weight:900;padding:.65rem 1rem;font-size:.95rem;border-top:2px solid #2b3d61;min-height:48px}
+.vid-list{display:flex;flex-direction:column;gap:1rem}
+.vid-card{display:flex;gap:1rem;background:#fff;border:2.5px solid var(--ink);border-radius:18px;padding:.8rem;cursor:pointer;box-shadow:var(--shadow-sm);text-align:left;font-family:inherit;width:100%;align-items:center}
+.vid-card:hover{background:#fff6e3}
+.vid-card.on{background:#ffe9bd}
+.vid-card img{width:118px;height:74px;object-fit:cover;border-radius:10px;border:2px solid var(--ink);flex:0 0 118px}
+.vid-card h4{margin:0;font-size:.98rem}
+.vid-card p{margin:.2rem 0 0;font-size:.82rem;color:var(--muted)}
+.vid-tag{margin-left:auto;flex:0 0 auto}
+.funny-note{background:#fff;border:2.5px dashed var(--red);border-radius:18px;padding:1.1rem 1.25rem}
+.funny-note h4{margin:0 0 .5rem;color:var(--red)}
+.funny-note ul{margin:0;padding-left:1.2rem;font-size:.9rem}
+@media(max-width:960px){.video-grid{grid-template-columns:1fr}}
+
+/* sql lab */
+.lab{background:#fff;border:3px solid var(--ink);border-radius:24px;box-shadow:var(--shadow);overflow:hidden}
+.lab-head{background:var(--ink);color:#fff;padding:1rem 1.4rem;display:flex;gap:1rem;align-items:center;flex-wrap:wrap}
+.lab-head .status{margin-left:auto;font-size:.82rem;color:#9fb0cc;font-family:"JetBrains Mono",monospace}
+.lab-body{display:grid;grid-template-columns:250px 1fr;min-height:640px}
+.demo-list{border-right:3px solid var(--ink);background:var(--paper);padding:.8rem;display:flex;flex-direction:column;gap:.45rem}
+.demo-item{display:flex;gap:.7rem;align-items:center;border:2px solid transparent;border-radius:14px;padding:.6rem .7rem;cursor:pointer;background:transparent;font-family:inherit;text-align:left;width:100%}
+.demo-item:hover{background:#fff}
+.demo-item.on{background:#fff;border-color:var(--ink);box-shadow:3px 3px 0 var(--ink)}
+.demo-item .no{font-family:"JetBrains Mono",monospace;font-weight:800;background:var(--ink);color:#fff;border-radius:8px;padding:.15rem .45rem;font-size:.8rem;flex:0 0 auto}
+.demo-item.on .no{background:var(--red2)}
+.demo-item b{font-size:.88rem;display:block;line-height:1.3}
+.demo-item span{font-size:.7rem;color:var(--muted);font-family:"JetBrains Mono",monospace}
+.lab-main{padding:1.4rem;display:flex;flex-direction:column;gap:1.1rem;min-width:0}
+.lab-title-row{display:flex;gap:1rem;align-items:flex-start;flex-wrap:wrap}
+.lab-title-row h3{margin:0;font-family:"Noto Serif SC",serif;font-size:1.55rem}
+.lab-title-row .en{font-family:"JetBrains Mono",monospace;color:var(--teal-d);font-weight:800;font-size:.85rem}
+.lab-links{margin-left:auto;display:flex;gap:.45rem;flex-wrap:wrap}
+.lab-links a{font-size:.8rem;font-weight:900;text-decoration:none;border:2px solid var(--ink);border-radius:999px;padding:.35rem .8rem;box-shadow:2px 2px 0 var(--ink);background:#fff}
+.lab-links a:hover{background:var(--amber)}
+.say{background:#fff7e8;border-left:6px solid var(--amber);padding:.8rem 1.1rem;border-radius:0 12px 12px 0;font-size:.94rem}
+.codebox{border:2.5px solid var(--ink);border-radius:16px;overflow:hidden}
+.codebar{display:flex;align-items:center;gap:.5rem;background:#16223d;color:#fff;padding:.55rem .9rem;flex-wrap:wrap}
+.seg{display:flex;background:#0a0f1c;border-radius:10px;padding:3px;gap:3px}
+.seg button{border:none;background:transparent;color:#9fb0cc;font-weight:900;padding:.4rem 1rem;border-radius:8px;cursor:pointer;font-family:inherit;font-size:.85rem}
+.seg button.on-bad{background:var(--red2);color:#fff}
+.seg button.on-good{background:var(--teal);color:#06251f}
+.codebar .fname{font-family:"JetBrains Mono",monospace;font-size:.78rem;color:#8fa5c8}
+.code-copy{margin-left:auto;background:#1d2c49;color:#dbe6f7;border:1.5px solid #35507c;border-radius:8px;padding:.3rem .7rem;font-size:.78rem;font-weight:800;cursor:pointer;font-family:inherit}
+.codebox pre{margin:0;background:#0a0f1c;color:#d6e4ff;padding:1.1rem 1.25rem;overflow-x:auto;font-family:"JetBrains Mono",monospace;font-size:.85rem;line-height:1.75;min-height:170px}
+.codebox pre .kw{color:#ff8a75}.codebox pre .fn{color:#5eead4}.codebox pre .cm{color:#64748b;font-style:italic}.codebox pre .st{color:#ffd166}
+.run-row{display:flex;gap:.8rem;align-items:center;flex-wrap:wrap}
+.run-btn{border:2.5px solid var(--ink);background:var(--red2);color:#fff;border-radius:999px;padding:.8rem 1.7rem;font-weight:900;font-size:1rem;cursor:pointer;box-shadow:4px 4px 0 var(--ink);font-family:inherit}
+.run-btn:hover{transform:translate(-1px,-1px);box-shadow:5px 5px 0 var(--ink)}
+.run-btn:disabled{opacity:.55;cursor:wait}
+.bar-compare{display:grid;grid-template-columns:1fr 1fr;gap:1rem;flex:1;min-width:260px}
+.bar-box{border:2px solid var(--ink);border-radius:14px;padding:.7rem .9rem;background:#fff}
+.bar-box .bl{display:flex;justify-content:space-between;font-size:.8rem;font-weight:900}
+.bar-track{height:14px;background:#edf0f4;border-radius:99px;margin-top:.45rem;overflow:hidden;border:1.5px solid var(--ink)}
+.bar-fill{height:100%;width:0;transition:width 1s cubic-bezier(.22,1,.36,1)}
+.fill-bad{background:repeating-linear-gradient(45deg,var(--red2) 0 10px,#b93422 10px 20px)}
+.fill-good{background:repeating-linear-gradient(45deg,var(--teal) 0 10px,#00a18a 10px 20px)}
+.result-grid{display:grid;grid-template-columns:1.2fr 1fr;gap:1rem}
+.mini-panel{border:2.5px solid var(--ink);border-radius:16px;overflow:hidden;background:#fff}
+.mini-panel h4{margin:0;background:var(--paper);border-bottom:2.5px solid var(--ink);padding:.6rem 1rem;font-size:.92rem;display:flex;justify-content:space-between;align-items:center}
+.mini-panel h4 span{font-family:"JetBrains Mono",monospace;font-size:.72rem;color:var(--muted)}
+table{border-collapse:collapse;width:100%;font-size:.85rem}
+th{background:#f2f5f9;text-align:left;padding:.5rem .8rem;font-size:.78rem;color:#475467;border-bottom:2px solid var(--line)}
+td{padding:.5rem .8rem;border-bottom:1px solid var(--line);font-family:"JetBrains Mono",monospace;font-size:.82rem;word-break:break-word}
+tr:last-child td{border-bottom:none}
+.plan-op{font-weight:800}
+.badge{display:inline-block;border-radius:6px;padding:.1rem .45rem;font-size:.72rem;font-weight:800}
+.b-bad{background:#ffe0d9;color:#9b2c1c}.b-good{background:#c9f5ee;color:#065f52}.b-warn{background:#ffedbe;color:#7a5200}
+.lab-term{border:2.5px solid var(--ink);border-radius:16px;overflow:hidden}
+.lab-term .term-bar{background:#101725}
+.lab-term pre{max-height:240px;overflow-y:auto}
+.empty-hint{color:#64748b}
+@media(max-width:1000px){.lab-body{grid-template-columns:1fr}.demo-list{flex-direction:row;overflow-x:auto;border-right:none;border-bottom:3px solid var(--ink)}.demo-item{flex:0 0 210px}.result-grid{grid-template-columns:1fr}}
+
+/* themes */
+.theme-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:1.1rem}
+.theme-card{background:#fff;border:2.5px solid var(--ink);border-radius:20px;padding:1.3rem;box-shadow:var(--shadow-sm);display:flex;flex-direction:column;gap:.6rem;position:relative;overflow:hidden}
+.theme-card::before{content:attr(data-no);position:absolute;right:-8px;top:-22px;font-family:"JetBrains Mono",monospace;font-size:5.2rem;font-weight:800;color:#f3ead3;z-index:0}
+.theme-card>*{position:relative;z-index:1}
+.theme-card h3{margin:0;font-size:1.12rem}
+.theme-card .en{font-family:"JetBrains Mono",monospace;font-size:.74rem;color:var(--teal-d);font-weight:800;letter-spacing:.06em}
+.theme-card p{margin:0;font-size:.88rem;color:#475467;flex:1}
+.theme-meta{display:flex;gap:.4rem;flex-wrap:wrap}
+.theme-links{display:flex;gap:.45rem;flex-wrap:wrap;border-top:1.5px dashed var(--line);padding-top:.8rem}
+.theme-links a{font-size:.78rem;font-weight:900;text-decoration:none;border:1.8px solid var(--ink);border-radius:999px;padding:.32rem .75rem;background:#fff}
+.theme-links a:hover{background:var(--amber)}
+.theme-links a.solid{background:var(--ink);color:#fff}
+@media(max-width:1000px){.theme-grid{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:640px){.theme-grid{grid-template-columns:1fr}}
+
+/* logs */
+.log-table-wrap{background:#fff;border:3px solid var(--ink);border-radius:20px;box-shadow:var(--shadow);overflow:hidden;overflow-x:auto}
+.log-table-wrap table{min-width:860px}
+.log-table-wrap td{font-family:inherit}
+.log-table-wrap td.mono{font-family:"JetBrains Mono",monospace}
+.log-link{font-weight:900;color:var(--red);text-decoration:none;border-bottom:2px solid var(--amber)}
+.log-link:hover{background:#ffedbe}
+.gen-grid{display:grid;grid-template-columns:.9fr 1.1fr;gap:1.6rem;align-items:start}
+.gen-card{background:#fff;border:2.5px solid var(--ink);border-radius:20px;padding:1.4rem;box-shadow:var(--shadow-sm)}
+.gen-card label{font-weight:900;font-size:.9rem;display:block;margin-bottom:.5rem}
+select{width:100%;border:2px solid var(--ink);border-radius:12px;padding:.7rem .9rem;font-family:inherit;font-weight:700;font-size:.95rem;background:#fff}
+.gen-progress{height:16px;border:2px solid var(--ink);border-radius:99px;overflow:hidden;background:#edf0f4;margin:1rem 0 .4rem}
+.gen-progress i{display:block;height:100%;width:0;background:repeating-linear-gradient(45deg,var(--teal) 0 12px,#00a18a 12px 24px);transition:width .3s}
+.checklist{list-style:none;padding:0;margin:1rem 0 0;font-size:.9rem;display:flex;flex-direction:column;gap:.5rem}
+.checklist li{display:flex;gap:.6rem;align-items:flex-start}
+.check{width:22px;height:22px;flex:0 0 22px;border:2px solid var(--ink);border-radius:7px;display:grid;place-items:center;font-weight:900;font-size:.75rem;background:#fff;margin-top:.1rem}
+.check.ok{background:var(--teal);color:#fff}
+@media(max-width:960px){.gen-grid{grid-template-columns:1fr}}
+
+/* quickstart */
+.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:1rem}
+.step{background:#fff;border:2.5px solid var(--ink);border-radius:18px;padding:1.2rem;box-shadow:var(--shadow-sm)}
+.step .num{width:36px;height:36px;border-radius:50%;background:var(--red2);color:#fff;border:2.5px solid var(--ink);display:grid;place-items:center;font-weight:900;font-family:"JetBrains Mono",monospace;margin-bottom:.7rem}
+.step h3{margin:0 0 .4rem;font-size:1rem}
+.step p{margin:0;font-size:.86rem;color:var(--muted)}
+.step a{font-weight:900;color:var(--red)}
+@media(max-width:1000px){.steps{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:560px){.steps{grid-template-columns:1fr}}
+.note-strip{display:flex;gap:1rem;flex-wrap:wrap;margin-top:1.4rem}
+.note{flex:1;min-width:260px;border:2px dashed var(--ink);border-radius:16px;padding:1rem 1.2rem;background:#fff7e8;font-size:.9rem}
+.note b{color:var(--red)}
+
+/* footer */
+footer{background:var(--navy);color:#c3d2e8;padding:3.5rem 0 2rem;border-top:3px solid var(--ink)}
+.foot-grid{display:grid;grid-template-columns:1.4fr 1fr 1fr 1fr;gap:2rem}
+footer h4{color:#fff;margin:0 0 .8rem;font-size:.95rem}
+footer a{color:#9fb0cc;text-decoration:none;display:block;padding:.25rem 0;font-size:.9rem}
+footer a:hover{color:var(--amber)}
+.foot-bottom{border-top:1.5px solid #22355a;margin-top:2.5rem;padding-top:1.2rem;font-size:.82rem;color:#6b7f9e;display:flex;gap:1rem;flex-wrap:wrap}
+@media(max-width:900px){.foot-grid{grid-template-columns:1fr 1fr}}
+.to-top{position:fixed;right:18px;bottom:18px;width:52px;height:52px;border-radius:50%;background:var(--amber);border:2.5px solid var(--ink);box-shadow:3px 3px 0 var(--ink);font-weight:900;cursor:pointer;display:none;place-items:center;z-index:70;font-size:1.1rem}
+.to-top.show{display:grid}
+.toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,80px);background:var(--ink);color:#fff;border:2px solid #fff;border-radius:999px;padding:.7rem 1.4rem;font-weight:800;z-index:90;transition:.3s;box-shadow:0 12px 30px rgba(0,0,0,.35);font-size:.9rem}
+.toast.show{transform:translate(-50%,0)}
+.reveal{opacity:0;transform:translateY(24px);transition:opacity .6s,transform .6s}
+.reveal.in{opacity:1;transform:none}
+</style>
+</head>
+<body>
+
+<!-- ===================== TOP BAR ===================== -->
+<header class="topbar">
+  <div class="wrap topbar-in">
+    <a class="logo" href="#top" aria-label="ODFB 首页">
+      <span class="logo-badge">19c</span>
+      <span>ODFB<small>ORACLE DESIGN FOR BASICS</small></span>
+    </a>
+    <nav class="nav" aria-label="主导航">
+      <a href="#env" data-nav="env">Docker 环境</a>
+      <a href="#comic" data-nav="comic">漫画故事</a>
+      <a href="#video" data-nav="video">有趣视频</a>
+      <a href="#sql-lab" data-nav="sql-lab">SQL Demo</a>
+      <a href="#themes" data-nav="themes">九大主题</a>
+      <a href="#logs" data-nav="logs">生成日志</a>
+      <a href="#quickstart" data-nav="quickstart">快速启动</a>
+      <a class="switch-ver" href="index.html" title="切换到方案 1：深空控制台风">方案 1 ↗</a> <a class="gh" href="https://github.com/guestart/odfb" target="_blank" rel="noopener">GitHub 仓库 ↗</a>
+    </nav>
+  </div>
+</header>
+
+<!-- ===================== HERO ===================== -->
+<div class="hero" id="top">
+  <div class="wrap hero-in">
+    <div>
+      <span class="env-pill"><span class="dot"></span> 本地 Docker 实测环境 · Oracle 19.32 · <span class="mono">ORCLPDB1</span></span>
+      <h1>把数据库设计<br>讲成一场<span class="hl">大促夜的漫画</span>，<br>再用<span class="hl2">真实 SQL</span> 证明它。</h1>
+      <p class="lead">围绕统一电商零售订单场景，把 Oracle AI Database 26ai 文档 <em>Design Basics</em> 的 9 个主题，逐一做成「反例 → 正例」的可运行对照实验。本页用漫画复盘事故、用视频看团队、用交互 Demo 回放 Docker 19c 的真实执行计划与日志。</p>
+      <div class="hero-ctas">
+        <a class="btn btn-red" href="#comic">开始看漫画 ↓</a>
+        <a class="btn btn-amber" href="#sql-lab">跑一遍 SQL Demo</a>
+        <a class="btn btn-ghost" style="background:transparent;color:#fff;border-color:#fff" href="https://github.com/guestart/odfb/blob/main/results/docker-19c" target="_blank" rel="noopener">查看实测日志 ↗</a>
+      </div>
+      <div class="hero-stats">
+        <div class="hstat"><b>9</b><span>大设计主题 Demo<br>01 Performance → 09 Special Scenarios</span></div>
+        <div class="hstat"><b>15</b><span>组真实执行计划<br>DISPLAY_CURSOR · A-Rows 全可读</span></div>
+        <div class="hstat"><b>200k</b><span>行销售数据<br>DEMO_SALES / INTERVAL 分区</span></div>
+        <div class="hstat"><b>0</b><span>INVALID 对象<br>巡检 invalid objects = 0</span></div>
+      </div>
+    </div>
+    <div class="hero-art">
+      <div class="bubble b1">大促开始前 5 分钟——报表怎么还没出来？！</div>
+      <div class="comic-frame"><img src="images/comic-hero.png" alt="漫画主角：开发者、DBA 与小 O 龙在大促战情室"></div>
+      <div class="bubble b2">别慌，<br>142 Buffers → 2 Buffers，索引安排上了！</div>
+      <div class="sticker s1">Docker Oracle 19.32 实测背书</div>
+    </div>
+  </div>
+  <div class="marquee" aria-hidden="true"><div class="marquee-track" id="marqueeTrack"></div></div>
+</div>
+
+<!-- ===================== ENV ===================== -->
+<section id="env" style="padding-top:3.5rem">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <div class="kicker">Test Environment · 本地 Docker Oracle 19.32</div>
+      <h2>先认清战场：容器里的那台 19c</h2>
+      <p>所有 SQL Demo 与日志都来自这台本地容器的一次干净重建实测（不是估算计划、不是截图编造）。容器未映射 1521 端口，统一通过 <span class="mono">docker exec</span> + <span class="mono">tnsnames.ora</span> 的 <span class="mono">ORCLPDB1</span> 别名连接。</p>
+    </div>
+    <div class="env-grid reveal">
+      <div class="env-card"><div class="kicker">Container</div><b class="val mono">condescending_thompson</b><p>本地 Docker 容器名。宿主机用 <span class="mono">docker cp / docker exec</span> 与它对话，1521 未映射到宿主机。</p></div>
+      <div class="env-card"><div class="kicker">Image</div><b class="val mono" style="font-size:.9rem">oracle/database/enterprise_ru:19.32.0.0</b><p>Oracle Database Enterprise Edition 19c，19.32 RU 企业版镜像。</p></div>
+      <div class="env-card"><div class="kicker">PDB Service</div><b class="val mono">ORCLPDB1</b><p><span class="mono">sys/oracle@ORCLPDB1 as sysdba</span> 登录后 <span class="mono">CON_NAME = ORCLPDB1</span>；演示用户 <span class="mono">demo26</span>。</p></div>
+      <div class="env-card"><div class="kicker">Log Collector</div><b class="val mono">SQLcl 21.4</b><p><span class="mono">NLS_LANG=AMERICAN_AMERICA.AL32UTF8</span>，9 份 SPOOL 日志均为合法 UTF-8、无替换字符。</p></div>
+    </div>
+    <div style="height:1.4rem"></div>
+    <div class="term reveal">
+      <div class="term-bar"><span class="tdot" style="background:#ff5f57"></span><span class="tdot" style="background:#febc2e"></span><span class="tdot" style="background:#28c840"></span><span>PowerShell / 容器内连接 — 复制即可执行</span><button class="copy-btn" data-copy="envCmds">复制命令</button></div>
+      <pre id="envCmds"><span class="c"># 1) 把 sql 目录复制进容器（项目根目录，管理员 PowerShell）</span>
+<span class="g">docker cp</span> sql/. condescending_thompson:/home/oracle/sql
+
+<span class="c"># 2) 以 SYSDBA 连接容器内本地 PDB</span>
+<span class="g">docker exec</span> -it condescending_thompson sqlplus sys/oracle@ORCLPDB1 <span class="y">as sysdba</span>
+
+<span class="c"># 3) 初始化后也可直接以演示用户连接</span>
+<span class="g">docker exec</span> -it condescending_thompson sqlplus demo26/"Demo#2026#19c"@ORCLPDB1
+
+<span class="c"># 参考：README「二、运行环境与权限矩阵」「三、快速开始」</span>
+<span class="c"># https://github.com/guestart/odfb#二运行环境与权限矩阵</span></pre>
+    </div>
+    <div class="note-strip reveal">
+      <div class="note"><b>数据规模（确定性种子）：</b>customers 2,000 · products/inventory 各 50 · orders 20,000 / order_items 40,000 · sales 与 sales_part 各 200,000（约 24 个 INTERVAL 月分区）· price_history 300。<a href="https://github.com/guestart/odfb/blob/main/sql/00_setup.sql" target="_blank" rel="noopener">00_setup.sql ↗</a></div>
+      <div class="note"><b>真实计划怎么读：</b>先真实执行 SQL，再紧接 <span class="mono">DBMS_XPLAN.DISPLAY_CURSOR(NULL,NULL,'ALLSTATS LAST …')</span> 读内存游标；不使用只写估算计划的 <span class="mono">EXPLAIN PLAN FOR</span>。<a href="https://github.com/guestart/odfb" target="_blank" rel="noopener">README 执行计划验证 ↗</a></div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== COMIC ===================== -->
+<section id="comic" class="paper-sec">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <div class="kicker">Comic Story · 漫画故事</div>
+      <h2>《大促之夜：小 O 龙与慢查询大魔王》</h2>
+      <p>九大设计目标不是九张表——它们是同一家电商在一个大促夜里依次踩中、又依次破解的九个麻烦。点「下一格」跟着剧情走，每一格都挂着对应的 SQL 脚本、官方文档与实测日志链接。</p>
+    </div>
+
+    <div class="cast reveal">
+      <div class="cast-card"><div class="avatar av1">明</div><div><h3>阿明 · 前端开发</h3><p>什么都敢拼字符串的年轻人。信条：「能跑就行」——直到大促夜。</p></div></div>
+      <div class="cast-card"><div class="avatar av2">红</div><div><h3>红姐 · DBA</h3><p>镇店之宝。索引、权限与 Flashback 都装在她工具箱里，出口成金：设计先于调优。</p></div></div>
+      <div class="cast-card"><div class="avatar av3">O</div><div><h3>小 O 龙 · 吉祥物</h3><p>住在 <span class="mono">ORCLPDB1</span> 里的赭红小龙。负责在每场事故后喷出一句金句。</p></div></div>
+    </div>
+
+    <div class="reader reveal" aria-live="polite">
+      <div class="reader-top">
+        <span class="ep" id="comicEp">EP.01 / 08</span>
+        <span id="comicTitleTop" style="font-weight:900">大促前夜</span>
+        <div class="progress"><i id="comicProgress"></i></div>
+        <button class="nav-btn" id="autoPlayBtn" type="button" style="box-shadow:none;padding:.4rem 1rem">▶ 自动播放</button>
+      </div>
+      <div class="reader-main">
+        <div class="panel-visual" id="panelVisual"></div>
+        <div class="panel-side">
+          <h3 id="panelTitle"></h3>
+          <div id="panelDlgs" style="display:flex;flex-direction:column;gap:.7rem"></div>
+          <div class="point-box" id="panelPoint"></div>
+          <div class="panel-links" id="panelLinks"></div>
+        </div>
+      </div>
+      <div class="reader-nav">
+        <button class="nav-btn" id="prevBtn" type="button">← 上一格</button>
+        <span class="mono" id="panelCounter" style="font-weight:800;font-size:.9rem">1 / 8</span>
+        <button class="nav-btn" id="nextBtn" type="button" style="background:var(--ink);color:#fff">下一格 →</button>
+        <span style="margin-left:auto;font-size:.82rem;color:var(--muted)">键盘 ← → 也可翻页 · 每格直达源码与日志</span>
+      </div>
+      <div class="thumbs" id="thumbs"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== VIDEO ===================== -->
+<section id="video">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <div class="kicker">Fun Videos · 有趣视频</div>
+      <h2>幕后花絮：工程师们真实的样子</h2>
+      <p>严肃的执行计划背后，是一群人对着屏幕又笑又愁的日常。下面三段素材来自 Pexels 授权视频 —— 点卡片切换主播放器，字幕条会跟着剧情吐槽（内容为本演示配文）。</p>
+    </div>
+    <div class="video-grid reveal">
+      <div>
+        <div class="player">
+          <video id="mainVideo" poster="https://images.pexels.com/videos/7989833/communication-company-conversation-development-7989833.jpeg?auto=compress&cs=tinysrgb&fit=crop&h=630&w=1200" preload="metadata" playsinline loop>
+            <source src="https://videos.pexels.com/video-files/7989833/7989833-hd_1920_1080_25fps.mp4" type="video/mp4">
+          </video>
+          <button class="play-overlay" id="playOverlay" type="button" aria-label="播放视频">
+            <span class="bigplay"><svg width="34" height="34" viewBox="0 0 24 24" fill="#fff"><path d="M6 3.8v16.4c0 .9 1 1.5 1.8 1L21 13a1.2 1.2 0 0 0 0-2L7.8 2.8C7 2.3 6 2.9 6 3.8z"/></svg></span>
+          </button>
+          <div class="subtitle-bar" id="subtitleBar">字幕君：大促开始前 5 分钟，战情室的第一声键盘响。</div>
+        </div>
+        <div class="player-meta">
+          <h3 id="playerTitle">花絮一 · 战情室开场</h3>
+          <p id="playerDesc">两名程序员对着同一块屏幕开工 —— 就像阿明和红姐盯着同一条慢 SQL。素材来源见卡片标注。</p>
+        </div>
+        <div style="height:1rem"></div>
+        <div class="funny-note">
+          <h4>观看时请对号入座</h4>
+          <ul>
+            <li>笑得最开心那位，多半刚把 <span class="mono">TO_CHAR(order_date)</span> 改成范围谓词 ——_BUFFERS 142 → 2。</li>
+            <li>眉头紧锁那位，正在把第 300 条字面量 SQL 改成绑定变量。</li>
+            <li>在角落默默备份窗口函数的那位，已经在准备第 09 集的「大招」了。</li>
+          </ul>
+        </div>
+      </div>
+      <div class="vid-list" id="vidList">
+        <button class="vid-card on" type="button" data-video="v1">
+          <img src="https://images.pexels.com/videos/7989833/communication-company-conversation-development-7989833.jpeg?auto=compress&cs=tinysrgb&fit=crop&h=630&w=1200" alt="程序员协作开发视频封面">
+          <span><h4>花絮一 · 战情室开场</h4><p>HD · 7 秒循环 · 两人协作开发</p></span>
+          <span class="chip chip-amber vid-tag">主推</span>
+        </button>
+        <button class="vid-card" type="button" data-video="v2">
+          <img src="https://images.pexels.com/videos/8632602/pexels-photo-8632602.jpeg?auto=compress&cs=tinysrgb&fit=crop&h=630&w=1200" alt="程序员专注编程视频封面">
+          <span><h4>花絮二 · 专注编程中</h4><p>UHD · 8 秒 · 一个人写 SQL 的日常</p></span>
+          <span class="chip chip-teal vid-tag">NEW</span>
+        </button>
+        <button class="vid-card" type="button" data-video="v3">
+          <img src="https://images.pexels.com/videos/6804128/pexels-photo-6804128.jpeg?auto=compress&cs=tinysrgb&fit=crop&h=630&w=1200" alt="团队头脑风暴视频封面">
+          <span><h4>花絮三 · 团队头脑风暴</h4><p>UHD · 29 秒 · 九大主题开会实录感</p></span>
+          <span class="chip chip-red vid-tag">长篇</span>
+        </button>
+        <div class="gen-card" style="box-shadow:none">
+          <h4 style="margin:0 0 .5rem">视频素材出处（Pexels 授权）</h4>
+          <p style="margin:0;font-size:.88rem;color:var(--muted)">
+            花絮一 · <a href="https://www.pexels.com/video/computer-programmers-working-7989833/" target="_blank" rel="noopener">Mikhail Nilov / Pexels ↗</a><br>
+            花絮二 · <a href="https://www.pexels.com/video/people-programming-on-a-computer-8632602/" target="_blank" rel="noopener">Kampus Production / Pexels ↗</a><br>
+            花絮三 · <a href="https://www.pexels.com/video/brainstorming-at-work-6804128/" target="_blank" rel="noopener">cottonbro studio / Pexels ↗</a><br>
+            配图摄影 · cottonbro studio、panumas nikhomkhai、Tima Miroshnichenko 等 / Pexels
+          </p>
+          <p style="margin:.8rem 0 0"><a class="btn btn-dark" style="padding:.55rem 1.1rem;font-size:.88rem" href="#sql-lab">看完花絮，去跑 SQL ↓</a></p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== SQL LAB ===================== -->
+<section id="sql-lab" class="paper-sec">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <div class="kicker">Live SQL Lab · 生动 SQL Demo</div>
+      <h2>SQL 实验室：反例 vs 正例，一眼见分晓</h2>
+      <p>左侧选主题，中间看核心代码（节选），点「运行」回放 Docker 19.32 的实测结果 —— Buffers、A-Rows、执行计划与结果表都来自 <span class="mono">results/docker-19c/</span> 的真实日志数字。本页为静态回放，不直连数据库；想亲手复现，点每个 Demo 的源码链接在容器里跑。</p>
+    </div>
+
+    <div class="lab reveal">
+      <div class="lab-head">
+        <span class="chip chip-red">DEMO26 · ORCLPDB1</span>
+        <span style="font-weight:900">Oracle 19c Enterprise 19.32（Docker）</span>
+        <span class="status" id="labStatus">statistics_level = ALL · DISPLAY_CURSOR 读真实计划</span>
+      </div>
+      <div class="lab-body">
+        <div class="demo-list" id="demoList" role="tablist" aria-label="Demo 主题列表"></div>
+        <div class="lab-main">
+          <div class="lab-title-row">
+            <div>
+              <div class="en" id="labEn">DESIGN FOR PERFORMANCE</div>
+              <h3 id="labTitle">01 · 为性能而设计</h3>
+            </div>
+            <div class="lab-links" id="labLinks"></div>
+          </div>
+          <div class="say" id="labSay"></div>
+
+          <div class="codebox">
+            <div class="codebar">
+              <div class="seg" role="tablist" aria-label="反例正例切换">
+                <button type="button" id="segBad" class="on-bad">✕ 反例 BAD</button>
+                <button type="button" id="segGood">✓ 正例 GOOD</button>
+              </div>
+              <span class="fname" id="codeFname">sql/01_performance.sql（节选核心片段）</span>
+              <button class="code-copy" id="copyCodeBtn" type="button">复制代码</button>
+            </div>
+            <pre id="codeView" tabindex="0"></pre>
+          </div>
+
+          <div class="run-row">
+            <button class="run-btn" id="runBtn" type="button">▶ 运行回放（Docker 19c 实测）</button>
+            <div class="bar-compare">
+              <div class="bar-box"><div class="bl"><span id="badBarLabel">BAD · 全表扫描</span><span class="mono" id="badBarVal">142 Buffers</span></div><div class="bar-track"><div class="bar-fill fill-bad" id="badFill"></div></div></div>
+              <div class="bar-box"><div class="bl"><span id="goodBarLabel">GOOD · 索引扫描</span><span class="mono" id="goodBarVal">2 Buffers</span></div><div class="bar-track"><div class="bar-fill fill-good" id="goodFill"></div></div></div>
+            </div>
+          </div>
+
+          <div class="result-grid">
+            <div class="mini-panel">
+              <h4>真实执行计划 <span>DBMS_XPLAN.DISPLAY_CURSOR · ALLSTATS LAST</span></h4>
+              <table><thead><tr><th style="width:46%">操作符 OPERATION</th><th>A-Rows</th><th>Starts</th><th>Buffers</th></tr></thead><tbody id="planBody"><tr><td colspan="4" class="empty-hint">点「运行回放」后显示计划…</td></tr></tbody></table>
+            </div>
+            <div class="mini-panel">
+              <h4>查询结果（回放） <span id="resultCaption">—</span></h4>
+              <table><thead id="resultHead"></thead><tbody id="resultBody"><tr><td class="empty-hint">等待运行…</td></tr></tbody></table>
+            </div>
+          </div>
+
+          <div class="lab-term term">
+            <div class="term-bar"><span class="tdot" style="background:#ff5f57"></span><span class="tdot" style="background:#febc2e"></span><span class="tdot" style="background:#28c840"></span><span>SQLcl · demo26@ORCLPDB1 · 回放日志</span></div>
+            <pre id="labTerm"><span class="c">-- 等待运行。真实日志见 results/docker-19c/，每份含执行计划或关键验证输出。</span></pre>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== THEMES ===================== -->
+<section id="themes">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <div class="kicker">Nine Goals · 主题 → Demo 映射总表</div>
+      <h2>九大主题，一张表全部打通</h2>
+      <p>每张卡都直达三处：官方文档锚点（权威定义）、仓库 SQL 脚本（可运行源码）、Docker 19c 实测日志（真实输出）。点卡片按钮即可跳转实验室对应 Demo。</p>
+    </div>
+    <div class="theme-grid" id="themeGrid"></div>
+  </div>
+</section>
+
+<!-- ===================== LOGS ===================== -->
+<section id="logs" class="dark-sec">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <div class="kicker" style="color:var(--amber)">Generated Logs · 生成日志信息</div>
+      <h2>日志不是截图，是 115 KB 的完整控制台输出</h2>
+      <p>运行器 <span class="mono">tools/run_docker_19c.ps1</span> 用容器内 SQLcl 21.4 一次性跑完 01~09，生成 9 份 SPOOL 日志 + 1 份控制台日志，共 15 组真实计划全部含 <span class="mono">A-Rows / Starts / Buffers</span>。下面可以直接点开每一份日志，也可以在本页「生成」一份回放日志并下载。</p>
+    </div>
+
+    <div class="log-table-wrap reveal">
+      <table>
+        <thead><tr><th style="width:22%">日志文件</th><th>字节</th><th>真实计划</th><th style="width:44%">关键实测结果（节选自 README 6.3）</th><th>直达</th></tr></thead>
+        <tbody id="logBody"></tbody>
+      </table>
+    </div>
+
+    <div style="height:1.8rem"></div>
+    <div class="gen-grid reveal">
+      <div class="gen-card" style="color:var(--ink)">
+        <h3 style="margin:0 0 .3rem">在本页生成一份日志</h3>
+        <p style="margin:0 0 1rem;color:var(--muted);font-size:.9rem">按所选 Demo 的实测数字组装回放日志（明确标注来源），可下载为 <span class="mono">.log</span> 文件带走。真实完整日志请点上表链接。</p>
+        <label for="genSelect">选择要生成的日志</label>
+        <select id="genSelect"></select>
+        <div class="gen-progress" aria-label="生成进度"><i id="genProgress"></i></div>
+        <div class="mono" id="genStatus" style="font-size:.82rem;color:var(--muted)">尚未开始 · 预计 15 组计划核验</div>
+        <div style="display:flex;gap:.7rem;flex-wrap:wrap;margin-top:1.1rem">
+          <button class="btn btn-red" id="genBtn" type="button" style="padding:.65rem 1.3rem">生成日志</button>
+          <button class="btn btn-teal" id="downloadBtn" type="button" style="padding:.65rem 1.3rem" disabled>下载 .log</button>
+          <button class="btn" id="copyRunnerBtn" type="button" style="padding:.65rem 1.3rem">复制真实运行器命令</button>
+        </div>
+        <ul class="checklist" id="verifyList">
+          <li><span class="check" data-check="0">·</span><span>9 份日志存在且为有效 UTF-8（无 BOM、LF 行尾）</span></li>
+          <li><span class="check" data-check="1">·</span><span>PLAN_TABLE_OUTPUT 共 15 组，每组含 A-Rows / Starts / Buffers</span></li>
+          <li><span class="check" data-check="2">·</span><span>不含 <span class="mono">cannot fetch plan</span>，无 INVALID 对象（invalid objects = 0）</span></li>
+          <li><span class="check" data-check="3">·</span><span>退出码 0；05 的 ORA-20051 与 07 的 2 条错误为预期演示错误</span></li>
+        </ul>
+      </div>
+      <div class="term">
+        <div class="term-bar"><span class="tdot" style="background:#ff5f57"></span><span class="tdot" style="background:#febc2e"></span><span class="tdot" style="background:#28c840"></span><span id="genTermTitle">_generated_replay.log — 等待生成</span><button class="copy-btn" id="copyLogBtn" type="button" disabled>复制日志</button></div>
+        <pre id="genTerm" style="max-height:420px;overflow-y:auto"><span class="c">-- 点击左侧「生成日志」开始回放组装。
+-- 真实运行器流程：
+--   powershell -File .\tools\run_docker_19c.ps1
+--   → 包装副本（SERVEROUTPUT 隔离）→ 容器内 SQLcl → SPOOL 9 份日志 → 自动核验 15 组计划</span></pre>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== QUICKSTART ===================== -->
+<section id="quickstart" class="paper-sec">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <div class="kicker">Quick Start · 快速启动</div>
+      <h2>四步，在你的 Docker 里复现一切</h2>
+      <p>01~09 非幂等：重跑前必须重建干净的 <span class="mono">demo26</span> 并重新执行 <span class="mono">00_setup.sql</span>，否则会主键冲突。完整细节见 README 第三、六节。</p>
+    </div>
+    <div class="steps reveal">
+      <div class="step"><div class="num">1</div><h3>复制脚本进容器</h3><p class="mono" style="font-size:.8rem">docker cp sql/. condescending_thompson:/home/oracle/sql</p><p style="margin-top:.6rem">项目根目录（管理员 PowerShell）。源码：<a href="https://github.com/guestart/odfb/tree/main/sql" target="_blank" rel="noopener">sql/ 目录 ↗</a></p></div>
+      <div class="step"><div class="num">2</div><h3>SYSDBA 登录并初始化</h3><p class="mono" style="font-size:.8rem">sqlplus sys/oracle@ORCLPDB1 as sysdba → @00_setup.sql</p><p style="margin-top:.6rem">创建 demo26、拆条授权、灌入确定性数据，末尾自动 CONN 到 demo26。见 <a href="https://github.com/guestart/odfb/blob/main/sql/00_setup.sql" target="_blank" rel="noopener">00_setup.sql ↗</a></p></div>
+      <div class="step"><div class="num">3</div><h3>依次跑 01~09</h3><p class="mono" style="font-size:.8rem">@01_performance.sql … @09_special_scenarios.sql</p><p style="margin-top:.6rem">手工体验用 SQL*Plus 即可；注意 09 的行尾注释写法需 SQLcl（见注意事项）。</p></div>
+      <div class="step"><div class="num">4</div><h3>一键生成正式日志</h3><p class="mono" style="font-size:.8rem">powershell -File .\tools\run_docker_19c.ps1</p><p style="margin-top:.6rem">SQLcl 静默执行、独立 SPOOL、自动核验 15 组计划。脚本：<a href="https://github.com/guestart/odfb/blob/main/tools/run_docker_19c.ps1" target="_blank" rel="noopener">run_docker_19c.ps1 ↗</a></p></div>
+    </div>
+    <div class="note-strip reveal">
+      <div class="note"><b>SQL*Plus vs SQLcl：</b>SQL*Plus 会截断超长 UTF-8 行、把中文变「?」且不支持 09 的 <span class="mono">SELECT …; -- 注释</span>；正式日志统一用 SQLcl 21.4 + <span class="mono">NLS_LANG=…AL32UTF8</span>。</div>
+      <div class="note"><b>授权大坑：</b>系统权限/角色不能与对象权限混写同一条 GRANT，否则 <span class="mono">ORA-00990</span>；19c 无 <span class="mono">CREATE AUDIT POLICY</span>，脚本已自动回退 <span class="mono">AUDIT_ADMIN</span>。</div>
+      <div class="note"><b>演示完清理：</b><span class="mono">@99_cleanup.sql</span> 清理 demo26 演示对象（不删 DBA 级对象）。本次实测按要求未执行，容器内保留跑完状态便于复查。<a href="https://github.com/guestart/odfb/blob/main/sql/99_cleanup.sql" target="_blank" rel="noopener">99_cleanup.sql ↗</a></div>
+    </div>
+    <div style="margin-top:1.6rem;display:flex;gap:.8rem;flex-wrap:wrap" class="reveal">
+      <a class="btn btn-dark" href="https://github.com/guestart/odfb" target="_blank" rel="noopener">仓库主页 README ↗</a>
+      <a class="btn" href="https://github.com/guestart/odfb/blob/main/web/index.html" target="_blank" rel="noopener">仓库原版离线演示页 web/index.html ↗</a>
+      <a class="btn" href="https://docs.oracle.com/en/database/oracle/oracle-database/26/adfns/design_basics.html" target="_blank" rel="noopener">Oracle 官方文档 Design Basics ↗</a>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== FOOTER ===================== -->
+<footer>
+  <div class="wrap">
+    <div class="foot-grid">
+      <div>
+        <a class="logo" href="#top" style="color:#fff"><span class="logo-badge">19c</span><span>ODFB<small>ORACLE DESIGN FOR BASICS</small></span></a>
+        <p style="font-size:.9rem;max-width:22rem">Oracle AI Database 26ai 九大设计目标可运行 Demo 套件 —— 以统一电商零售场景做「反例 vs 正例」对照实验，在 Docker Oracle 19.32 上实测。</p>
+        <p><span class="chip chip-amber">Docker · enterprise_ru:19.32.0.0</span> <span class="chip chip-teal">ORCLPDB1 · demo26</span></p>
+      </div>
+      <div>
+        <h4>本页模块</h4>
+        <a href="index.html">切换方案 1（深空控制台风）↗</a>
+        <a href="#comic">漫画故事《大促之夜》</a>
+        <a href="#video">有趣视频花絮</a>
+        <a href="#sql-lab">生动 SQL Demo 实验室</a>
+        <a href="#logs">生成日志信息</a>
+        <a href="#quickstart">Docker 快速启动</a>
+      </div>
+      <div>
+        <h4>仓库直达</h4>
+        <a href="https://github.com/guestart/odfb" target="_blank" rel="noopener">guestart/odfb 仓库主页 ↗</a>
+        <a href="https://github.com/guestart/odfb/tree/main/sql" target="_blank" rel="noopener">sql/ 全部脚本 ↗</a>
+        <a href="https://github.com/guestart/odfb/tree/main/results/docker-19c" target="_blank" rel="noopener">results/docker-19c/ 日志 ↗</a>
+        <a href="https://github.com/guestart/odfb/blob/main/tools/run_docker_19c.ps1" target="_blank" rel="noopener">tools/run_docker_19c.ps1 ↗</a>
+        <a href="https://github.com/guestart/odfb/tree/main/clients" target="_blank" rel="noopener">clients/ Python·Java 客户端 ↗</a>
+      </div>
+      <div>
+        <h4>官方与说明</h4>
+        <a href="https://docs.oracle.com/en/database/oracle/oracle-database/26/adfns/design_basics.html" target="_blank" rel="noopener">Oracle 26ai Design Basics ↗</a>
+        <a href="https://github.com/guestart/odfb#六在本机-docker-oracle-19ccondescending_thompson上运行与实测" target="_blank" rel="noopener">README 六、Docker 实测报告 ↗</a>
+        <a href="#env">本页测试环境说明</a>
+      </div>
+    </div>
+    <div class="foot-bottom">
+      <span>静态演示页 · SQL 数据为 Docker 19.32 实测回放数字 · 源码与完整日志以 GitHub 仓库为准</span>
+      <span style="margin-left:auto">视频/摄影素材：Pexels 授权（见视频模块标注）· Oracle 名称归 Oracle 公司所有，本页为学习演示</span>
+    </div>
+  </div>
+</footer>
+
+<button class="to-top" id="toTop" type="button" aria-label="回到顶部">↑</button>
+<div class="toast" id="toast">已复制</div>
+
+<script>
+/* ================= 数据：九大 Demo（数字来自 Docker 19.32 实测日志） ================= */
+const DOC = "https://docs.oracle.com/en/database/oracle/oracle-database/26/adfns/design_basics.html";
+const GH = "https://github.com/guestart/odfb";
+const DEMOS = [
+ {no:"01",file:"01_performance.sql",log:"01_performance.log",en:"DESIGN FOR PERFORMANCE",cn:"为性能而设计",
+  guideline:"GUID-793C08D9-DD84-4FC3-AA5B-79D7C576C599",
+  say:"三句话：性能是设计出来的，不是调出来的。把 TO_CHAR(order_date) 改成范围谓词 + 复合索引，同一条报表从全表 20,000 行变成索引访问 54 行；把相关子查询换成窗口函数，从 N 次扫描变成 1 次。",
+  badLabel:"BAD · TABLE ACCESS FULL",goodLabel:"GOOD · INDEX RANGE SCAN",badBuf:142,goodBuf:2,
+  bad:"-- 反例：对日期列套函数，索引失效，只能全表扫描\nSELECT COUNT(*)\n  FROM demo_orders\n WHERE TO_CHAR(order_date,'YYYY-MM-DD')\n       = TO_CHAR(SYSDATE,'YYYY-MM-DD');\n-- 实测：TABLE ACCESS FULL · A-Rows=54 · Buffers=142",
+  good:"-- 正例：SARGable 范围谓词 + 复合索引\nSELECT /*+ GATHER_PLAN_STATISTICS */ COUNT(*)\n  FROM demo_orders\n WHERE order_date >= TRUNC(SYSDATE)\n   AND order_date <  TRUNC(SYSDATE) + 1;\n-- 索引：DEMO_IX_ORDERS_DT / 函数索引 · Buffers=2",
+  plan:[["TABLE ACCESS FULL DEMO_ORDERS",54,1,142,"bad"],["INDEX RANGE SCAN DEMO_IX_ORDERS_DT",54,1,2,"good"],["INDEX RANGE SCAN DEMO_IX_ORDERS_DAY_FBI",54,1,2,"good"]],
+  resCap:"当天订单（54 行）",resHead:["指标","BAD","GOOD"],resRows:[["访问行数","20,000","54"],["Buffers","142","2"],["avg ms/call","基准见日志","0.003"]],
+  term:["SQL> SELECT /*+ GATHER_PLAN_STATISTICS */ COUNT(*) ... TO_CHAR ...","→ TABLE ACCESS FULL DEMO_ORDERS  A-Rows=54  Buffers=142","SQL> SELECT /*+ GATHER_PLAN_STATISTICS */ COUNT(*) ... 范围谓词 ...","→ INDEX RANGE SCAN DEMO_IX_ORDERS_DT  A-Rows=54  Buffers=2","→ 相关子查询计数 18 Buffers → 窗口函数一次扫描","benchmark: 54 / 54 / 2000 / 2000 行，avg 0.003 / 0.000 / 0.000 / 0.008 ms/call"],
+  logLine:"BAD 全表扫描 142 Buffers vs GOOD 索引范围扫描 2 Buffers；4 个 benchmark 标签全部输出"},
+ {no:"02",file:"02_scalability.sql",log:"02_scalability.log",en:"DESIGN FOR SCALABILITY",cn:"为可扩展而设计",
+  guideline:"GUID-A2E72586-8DC3-4CBF-BC28-ED55C9BAE414",
+  say:"三句话：并发增长时最先崩的是共享池和单点大表。300 条字面量 SQL = 300 次硬解析，绑定变量 = 1 条共享 SQL；INTERVAL 分区 + 分区裁剪 + 并行查询，让数据量从 20 万涨到 2 亿仍可线性扩展。",
+  badLabel:"BAD · 300 条硬解析",goodLabel:"GOOD · 1 条绑定共享",badBuf:1199,goodBuf:44,
+  bad:"-- 反例：每条 SQL 字面量都不同 → 硬解析风暴\nSELECT * FROM demo_orders WHERE order_id = 101;\nSELECT * FROM demo_orders WHERE order_id = 102;\n-- …共 300 条不同 SQL_ID，共享池被冲爆",
+  good:"-- 正例：绑定变量，一条共享 SQL 反复执行\nSELECT * FROM demo_orders WHERE order_id = :b1;\n-- 分区裁剪：PARTITION RANGE ITERATOR\n-- 并行：PARALLEL(4) · PX COORDINATOR",
+  plan:[["PARTITION RANGE ITERATOR (KEY)",7123,1,44,"good"],["PARTITION RANGE ALL + FULL",7123,25,1199,"bad"],["PX COORDINATOR / PX BLOCK ITERATOR",7123,4,75,"warn"]],
+  resCap:"V$SQL 按 MODULE 统计",resHead:["方式","SQL_ID 数","耗时"],resRows:[["字面量 LITERAL_SQL","301 个","0.200 s"],["绑定 BIND_VARIABLE","5 个 / 303 次","0.000 s"],["分区裁剪后试","—","44 Buffers"]],
+  term:["SQL> 字面量模式 ×300 → 301 个 SQL_ID / 301 次执行","SQL> 绑定变量模式 → 1 条共享 SQL，5 个 SQL_ID / 303 次","SQL> 分区裁剪 PARTITION FOR 当月 → 7,123 行 · 44 Buffers","SQL> 全分区扫描 → Starts=25 · 1,199 Buffers","→ PARALLEL(4)：PX COORDINATOR · 75 Buffers（小数据下并行略慢属预期）"],
+  logLine:"字面量 300 条 vs 绑定 1 条；分区裁剪 44 vs 全扫描 1,199 Buffers；并行计划含 PX COORDINATOR"},
+ {no:"03",file:"03_extensibility.sql",log:"03_extensibility.log",en:"DESIGN FOR EXTENSIBILITY",cn:"为可扩展性而设计",
+  guideline:"GUID-80416063-050F-45A8-8B7B-249303D3592F",
+  say:"三句话：把「调用契约」与「实现体」分开。换 TYPE BODY 里的汇率、给 UDF 加 VIP 档、替换 C 共享库里的折扣算法，调用方 SQL 一行都不用改；同时分清「旧版忽略新字段（前向兼容）」与「旧版能升级（可扩展）」。",
+  badLabel:"BAD · 改表改调用方",goodLabel:"GOOD · 只换实现体",badBuf:2,goodBuf:1,
+  bad:"-- 反例：规则写死在调用 SQL 里，改汇率要改全文\nSELECT list_price * 6.7 AS cny FROM demo_products;\n-- 汇率一变，所有调用方都要跟着改",
+  good:"-- 正例：ADT 只换 TYPE BODY，调用 SQL 零改动\nSELECT demo_money_t(amount,currency)\n         .convert_to('CNY').format()\n  FROM demo_products_ext WHERE prod_id = 1;\n-- v1: CNY 417.53 → 换 BODY 后: CNY 408.83",
+  plan:[["DOMAIN INDEX DEMO_IX_PRODUCTS_DESC",10,1,11,"good"],["ADT convert_to('CNY') v1",1,1,1,"warn"],["ADD MEMBER with_tax(0.13)",1,1,1,"good"]],
+  resCap:"prod_id=1 三次调用",resHead:["阶段","结果"],resRows:[["v1 汇率","CNY 417.53"],["仅换 TYPE BODY","CNY 408.83"],["ADD MEMBER 含税","USD 65.53"]],
+  term:["SQL> 前向兼容（JSON 扩展字段旧版忽略）→ 5 行","SQL> demo_money_t.convert_to: CNY 417.53","SQL> CREATE OR REPLACE TYPE BODY（仅换汇率）→ CNY 408.83","SQL> ADD MEMBER with_tax + UPGRADE → USD 65.53","SQL> UDF demo_discount v1→v2：仅 VIP 应付 46924.5 → 37539.5","→ Oracle Text DOMAIN INDEX：10 行 · 11 Buffers"],
+  logLine:"ADT 三处查询成功（417.53→408.83→USD 65.53）；UDF 升级仅 VIP 应付变化；DOMAIN INDEX 10 行"},
+ {no:"04",file:"04_security.sql",log:"04_security.log",en:"DESIGN FOR SECURITY",cn:"为安全而设计",
+  guideline:"GUID-5D58BB0B-4D14-46CC-AC0E-C7FB5F91A2C4",
+  say:"三句话：纵深防御。列级最小权限 + 绑定变量防注入 + VPD 行隔离 + Redaction 列脱敏 + 统一审计 —— 同一条 SELECT 在不同用户下返回不同行/列，且每次 PII 访问留痕。",
+  badLabel:"BAD · 拼接注入泄全表",goodLabel:"GOOD · 绑定 + VPD/脱敏",badBuf:2000,goodBuf:0,
+  bad:"-- 反例：字符串拼接 = 注入大门敞开\nsql := 'SELECT * FROM demo_customers'\n       || ' WHERE cust_id = ''' || v_in || '''';\n-- 输入 ' OR '1'='1 → 返回全部 2,000 行",
+  good:"-- 正例：绑定变量 + 视图最小权限\nSELECT * FROM demo_customers\n WHERE cust_id = :b1;            -- 绑定，注入失效\n-- VPD 行隔离 / Redaction 脱敏视图 / 统一审计留痕",
+  plan:[["字符串拼接 SQL（注入）",2000,1,1200,"bad"],["绑定变量查询",1,1,3,"good"],["VPD 策略下 demo26 直查",0,1,0,"warn"]],
+  resCap:"注入前后行数对照",resHead:["场景","返回行数"],resRows:[["拼接 + ' OR '1'='1","2,000（全泄）"],["绑定变量同输入","0"],["合法单查 / 安全视图","1 / 按用户隔离"]],
+  term:["SQL> 拼接注入演示 → 返回 2000 行（反例成立）","SQL> 绑定变量同输入 → 返回 0 行（注入被挡）","SQL> 角色/视图授权 ROLE_TAB_PRIVS → 5 条","SQL> VPD 已启用；demo26 未登记 scope 时 0 rows（预期）","SQL> Redaction + 脱敏视图创建成功；统一审计策略执行并清理"],
+  logLine:"注入行数对照 2000→0；授权 5 条；VPD/Redaction/审计启用，清理后 3 视图 VALID"},
+ {no:"05",file:"05_availability.sql",log:"05_availability.log",en:"DESIGN FOR AVAILABILITY",cn:"为可用性而设计",
+  guideline:"GUID-E6452243-E055-4133-B564-CD8CA8093E2C",
+  say:"四件套：可靠性（FOR UPDATE + SAVEPOINT 防超卖）、可恢复性（AS OF SCN 发现 + FLASHBACK TABLE 秒级恢复）、及时检测（健康巡检）、连续运行（Application Continuity）。误操作不再等于天塌。",
+  badLabel:"BAD · 误 UPDATE 后 4972",goodLabel:"GOOD · Flashback 恢复 5000",badBuf:28,goodBuf:0,
+  bad:"-- 反例心声：一条 UPDATE 写错条件，PAID 订单变少\nUPDATE demo_orders SET status='PAID'\n WHERE ...;  -- 条件写错，5000 → 4972\n-- 没有时光机时，只能靠备份重放（慢且痛）",
+  good:"-- 正例：先 AS OF SCN 看案发现场，再秒恢复\nSELECT * FROM demo_orders\n AS OF SCN :scn WHERE status='PAID';  -- 5000\nFLASHBACK TABLE demo_orders TO BEFORE\n  SCN :scn;  -- 恢复后仍是 5000",
+  plan:[["FOR UPDATE + SAVEPOINT 下单",1,1,6,"good"],["AS OF SCN 查 PAID",5000,1,28,"warn"],["健康巡检 DEMO_HEALTH_LOG",3,1,2,"good"]],
+  resCap:"下单与恢复时间线",resHead:["步骤","PAID 订单"],resRows:[["正常下单 order 100001","库存 511"],["误操作后","4,972"],["AS OF SCN / 恢复后","5,000"]],
+  term:["SQL> demo_create_order(1,1,2) → order_id=100001，库存 511","SQL> 超卖尝试 → ORA-20051: Insufficient stock（预期异常，已捕获）","SQL> PAID: 5000 → 误操作 4972 → AS OF SCN 5000","SQL> FLASHBACK TABLE → 恢复 5000，order_id=1 版本数 2","SQL> 健康巡检 3 项全 OK · invalid objects = 0"],
+  logLine:"下单 100001/库存511；PAID 5000→4972→恢复5000；巡检 3 项 OK（ORA-20051 为预期）"},
+ {no:"06",file:"06_portability.sql",log:"06_portability.sql",en:"DESIGN FOR PORTABILITY",cn:"为可移植性而设计",fileLabel:"06_portability.sql",
+  guideline:"GUID-55115871-8BC9-470E-B336-53935BF7F698",
+  say:"三句话：PL/SQL 不保证跨厂商移植，但跨 OS / 跨语言高度一致。用 demo_order_api 包把 SYSDATE、SEQUENCE、FOR UPDATE、JSON_OBJECT 关在门后，Python 与 Java 前端共享同一份数据逻辑。",
+  badLabel:"BAD · 各语言各写一套",goodLabel:"GOOD · 同一 API 包",badBuf:2,goodBuf:1,
+  bad:"-- 反例：每个客户端复制日期/序列/锁逻辑\n-- Python 写一套、Java 写一套、脚本写一套\n-- SYSDATE / SEQUENCE 行为慢慢漂移",
+  good:"-- 正例：稳定 API 包封装数据库差异\nSELECT demo_order_api.create_order(7,1,3)\n  FROM dual;  -- → order 100002, amount=173.97\n-- Python / Java 调同一包，输出一致",
+  plan:[["demo_order_api 包编译",1,1,1,"good"],["create_order(7,1,3)",1,1,2,"good"],["ALL_DIRECTORIES 查询",0,1,0,"warn"]],
+  resCap:"同包双客户端一致",resHead:["调用","结果"],resRows:[["create_order(7,1,3)","order 100002"],["JSON 输出","amount = 173.97"],["数据库版本 / 兼容","19c / 19.0.0"]],
+  term:["SQL> DEMO_ORDER_API 包与包体编译成功","SQL> create_order(7,1,3) → order 100002（JSON amount=173.97）","SQL> 随后可取消订单；Python 与 Java 前端输出一致","SQL> ANSI 与 Oracle 日期表达式均返回 2026","SQL> DIRECTORY 查询 0 行（提示 DBA 手工创建目录对象）"],
+  logLine:"API 包编译成功；下单 100002/173.97 可取消；Python/Java 输出一致"},
+ {no:"07",file:"07_diagnosability.sql",log:"07_diagnosability.log",en:"DESIGN FOR DIAGNOSABILITY",cn:"为可诊断性而设计",
+  guideline:"GUID-FB58F267-B1AB-404A-9178-DE526F563AF4",
+  say:"三句话：出问题前先有埋点。MODULE/ACTION + SQL Trace + ADR（库外可访问）+ DML 错误日志，让「批量加载失败」从一句 ORA 错误，变成可查询的错误码与原始行。",
+  badLabel:"BAD · 一句 ORA 摸黑查",goodLabel:"GOOD · 埋点+Trace+容错",badBuf:2,goodBuf:0,
+  bad:"-- 反例：批量加载一条坏数据，整批被拒\nINSERT INTO demo_inventory VALUES (...);\n-- ORA-02290 整批失败，只剩一句报错，无从追溯",
+  good:"-- 正例：LOG ERRORS 容错 + 埋点归属\nINSERT INTO demo_inventory LOG ERRORS\n  INTO err$_demo_inventory REJECT LIMIT UNLIMITED ...;\n-- 坏行落 err$ 表：错误码 + TAG + 原始行可查",
+  plan:[["DBMS_APPLICATION_INFO 埋点",50000,1,40,"good"],["SQL Trace 输出 .trc",1,1,1,"good"],["巡检 6 行汇总",6,1,3,"warn"]],
+  resCap:"巡检与容错结果",resHead:["检查项","结果"],resRows:[["V$SQL 模块归属","rows = 50000"],["LOG ERRORS 坏数据","2 条（预期）"],["invalid / unusable","0 / 0"]],
+  term:["SQL> MODULE/ACTION 埋点 → V$SQL 归属查询成功（rows=50000）","SQL> Trace: ORCLCDB_ora_3510_DEMO26_SLOW_REPORT.trc","SQL> ADR 路径 V$DIAG_INFO 输出成功","SQL> LOG ERRORS 记录 2 条预期坏数据 ORA-02290 / ORA-02291","SQL> 巡检 6 行：invalid=0 unusable=0 disabled=0"],
+  logLine:"埋点/Trace/ADR 全通；2 条预期坏数据被 LOG ERRORS 收纳；巡检 6 行全 OK"},
+ {no:"08",file:"08_special_environments.sql",log:"08_special_environments.log",en:"DESIGN FOR SPECIAL ENVIRONMENTS",cn:"特殊环境设计",
+  guideline:"GUID-D2EBDB2F-D7DD-4B67-8646-56F1B9DCA121",
+  say:"三句话：OLTP 与 DW 的优化方向相反 —— 3NF/少索引/单行 DML/定期归档 vs 星型/位图索引/派生字段/批量 ETL。用同一份零售数据做两套物理设计并量化对比。",
+  badLabel:"OLTP · 12 索引/6 表/3NF",goodLabel:"DW · 7 索引/4 表/星型",badBuf:13,goodBuf:1226,
+  bad:"-- OLTP 侧：在线交易表，少而精的索引\n-- 500 次单行 INSERT 0.010s · 点查 0.010s\n-- 真实计划：NESTED LOOPS + 唯一/范围索引（13 Buffers）",
+  good:"-- DW 侧：星型事实表 + 位图索引 + 批量 ETL\nMERGE … 547 行入仓；ROLLUP 即席分析\n-- HASH JOIN + FULL 扫描 200,000 行（1,226 Buffers）",
+  plan:[["OLTP NESTED LOOPS + INDEX",52,1,13,"good"],["DW SORT GROUP BY ROLLUP",40,1,1226,"warn"],["DW MERGE 入仓",547,1,80,"good"]],
+  resCap:"同一数据两套设计",resHead:["环境","索引/表数","形态"],resRows:[["OLTP","12 索引 / 6 表","3NF"],["DATA_WAREHOUSE","7 索引 / 4 表","STAR_SCHEMA"],["归档后在线","2,874 行","历史 2,626 行出仓"]],
+  term:["SQL> OLTP 表 2,532 行加载，归档 2,626 行后在线 2,874 行","SQL> 500 次单行 INSERT 0.010s · 500 次主键点查 0.010s","→ OLTP 计划 13 Buffers · DW ROLLUP 计划 40 行 / 1,226 Buffers","SQL> 对照表：OLTP 12索引/6表/3NF vs DW 7索引/4表/STAR","benchmark: rows=52 avg=0.032 ms/call"],
+  logLine:"OLTP 13 Buffers vs DW ROLLUP 1,226 Buffers；对照表量化两套设计差异"},
+ {no:"09",file:"09_special_scenarios.sql",log:"09_special_scenarios.log",en:"FEATURES FOR SPECIAL SCENARIOS",cn:"特殊场景特性",
+  guideline:"GUID-EE8C91F4-D512-4AAA-8D2E-D4B44A768574",
+  say:"三句话：四件趁手武器 —— 解析函数算「最新/排名」、物化视图 + 查询重写透明加速报表、分区做裁剪与瞬时清理、Temporal Validity 管业务生效期（与 Flashback 的事务时间互补）。",
+  badLabel:"BAD · 相关子查询 8 Buffers",goodLabel:"GOOD · 窗口/MV/裁剪 2~43",badBuf:8,goodBuf:2,
+  bad:"-- 反例：文档原例相关子查询，逐行回头查\nSELECT … WHERE price = (SELECT MAX(price)\n  FROM demo_price_history h WHERE h.prod_id = p.prod_id);\n-- 50 商品逐个子查询",
+  good:"-- 正例：窗口函数一次扫描取最新价\nSELECT MAX(price) OVER (PARTITION BY prod_id) …\n-- + MV 查询重写 + 分区裁剪 + PERIOD FOR 有效时间",
+  plan:[["HASH JOIN + INDEX FULL SCAN（子查询）",50,1,8,"bad"],["WINDOW BUFFER + INDEX FULL SCAN",50,1,2,"good"],["MAT_VIEW REWRITE ACCESS FULL MV",300,1,20,"good"],["PARTITION RANGE ITERATOR",7123,1,43,"warn"]],
+  resCap:"价格时间旅行",resHead:["时间点","当前价"],resRows:[["CURRENT","119"],["AS OF 2025-09-01","109"],["更早版本","99"]],
+  term:["SQL> 相关子查询 8 Buffers → 窗口函数 2 Buffers","SQL> MV 创建 + FAST 刷新成功；重写命中 300 行 / 20 Buffers","SQL> 计时 BEFORE MV 0.024 → AFTER MV 0.000 ms/call","SQL> 分区裁剪 43 Buffers · rows_in_this_month = 7123","SQL> Temporal: ALL=4 · CURRENT=119 · ASOF 2025-09-01=109"],
+  logLine:"窗口/MV/分区/Temporal 四武器全亮；MV 前后 0.024→0.000 ms/call；当月 7,123 行"},
+];
+const sqlUrl = d => `${GH}/blob/main/sql/${d.file}`;
+const logUrl = d => `${GH}/blob/main/results/docker-19c/${d.log}`;
+const docUrl = d => `${DOC}#${d.guideline}`;
+
+/* ================= 漫画数据 ================= */
+const COMIC = [
+ {ep:"EP.01",title:"大促前夜：订单山要来了",cap:"同一家电商，365 天的订单都在等这一天",
+  img:"images/comic-hero.png",alt:"大促战情室全景：开发者、DBA 与小 O 龙",
+  dlgs:[["A · 阿明","今晚大促！报表、订单、库存——统统给我冲！","who-a"],["B · 红姐","先别冲。报表慢、SQL 雪崩、注入小偷……今晚这屋里热闹得很。","who-b"],["C · 小 O 龙","我住在 ORCLPDB1 里发誓：九个坑，一个个填给你看。","who-c"]],
+  point:"<b>本集背景：</b>统一电商零售场景 —— customers 2,000、orders 20,000、sales 200,000，确定性种子可重复生成，后面每一集都共用这套数据。",
+  demo:0},
+ {ep:"EP.02",title:"慢查询大魔王：142 Buffers 的黑夜",cap:"当天订单只有 54 行，为什么要扫 20,000 行？",
+  img:"images/comic-p1-slow.png",alt:"阿明对着卡住的慢查询进度条冒汗，小 O 龙在旁指点",
+  dlgs:[["A · 阿明","一条查当天订单的 SQL，跑了半天！进度条卡在 99%……","who-a"],["B · 红姐","看你写的：TO_CHAR(order_date)——日期列套了函数，索引认不出它，只能全表扫描。","who-b"],["C · 小 O 龙","改范围谓词 + 建复合索引，142 → 2 Buffers，这就叫设计先于调优！","who-c"]],
+  point:"<b>知识点（01 Performance）：</b>TO_CHAR 致全表扫描 → SARGable 范围谓词 + 复合/函数索引；真实计划 142 vs 2 Buffers。",
+  demo:0},
+ {ep:"EP.03",title:"硬解析风暴：300 条一模一样的 SQL",cap:"字面量每变一次，共享池就震一次",
+  visual:`<div class="bigtype"><div class="bt">300 <small>→</small> 1</div><div style="font-weight:900">字面量 SQL 硬解析风暴 → 绑定变量共享一条</div><div class="mono" style="font-size:.85rem;color:#8a6d1f">LITERAL_SQL 301 个 SQL_ID · BIND_VARIABLE 5 个 / 303 次</div></div>`,
+  cap:"同一条查询，换个数字就当成新 SQL？",
+  dlgs:[["A · 阿明","我循环拼了 300 条查询……服务器开始喘了。","who-a"],["B · 红姐","别拼字符串。用绑定变量：一条共享 SQL，执行 300 次也只解析一次。","who-b"],["C · 小 O 龙","再大的流量，先把门（共享池）看好！","who-c"]],
+  point:"<b>知识点（02 Scalability）：</b>绑定变量消灭硬解析风暴；INTERVAL 分区裁剪 44 vs 1,199 Buffers；PARALLEL(4)。",
+  demo:1},
+ {ep:"EP.04",title:"深夜来客：注入小偷 ' OR '1'='1",cap:"他只输入了一句话，全表 2,000 行就敞开了",
+  img:"images/comic-p2-security.png",alt:"注入小偷企图盗数据，红姐以数据库护盾挡下",
+  dlgs:[["A · 注入小偷","' OR '1'='1 —— 开门，数据我全部带走！","who-b"],["B · 红姐","慢着。绑定变量把你的话当「数据」而不是「命令」；再加上 VPD 行隔离和列脱敏。","who-b"],["C · 小 O 龙","同一条 SELECT，不同的人看到不同的世界——这才叫纵深防御！","who-c"]],
+  point:"<b>知识点（04 Security）：</b>字符串拼接注入返回 2,000 行 → 绑定变量返回 0 行；VPD + Redaction + 统一审计。",
+  demo:3},
+ {ep:"EP.05",title:"超卖风波与时光机",cap:"误操作让 PAID 从 5,000 变成 4,972……",
+  img:"https://images.pexels.com/photos/6170458/pexels-photo-6170458.jpeg?auto=compress&cs=tinysrgb&fit=crop&h=627&w=1200",alt:"纸箱满满一车，等待发货的电商包裹",
+  dlgs:[["A · 阿明","我一条 UPDATE 条件写错了……PAID 订单少了 28 张！库存还差点超卖！","who-a"],["B · 红姐","别慌。FOR UPDATE + SAVEPOINT 本来就防超卖；先用 AS OF SCN 看案发时刻，再 FLASHBACK TABLE。","who-b"],["C · 小 O 龙","时光倒流 5 秒，5,000 张订单一张不少回来啦！","who-c"]],
+  point:"<b>知识点（05 Availability）：</b>误操作 4,972 → AS OF SCN 看到 5,000 → FLASHBACK 恢复 5,000；库存不足抛 ORA-20051。",
+  demo:4},
+ {ep:"EP.06",title:"跨语言结盟：Python 与 Java",cap:"两个团队，一份订单逻辑，输出却要一致",
+  visual:`<div class="bigtype"><div class="bt" style="font-size:clamp(1.6rem,4vw,2.6rem)">Python <small>+</small> Java</div><div style="font-weight:900">→ 调同一个 demo_order_api 包</div><div class="mono" style="font-size:.85rem;color:#0b5e50">create_order(7,1,3) → order 100002 · amount = 173.97</div></div>`,
+  cap:"把 SYSDATE、SEQUENCE、JSON 关在门后",
+  dlgs:[["A · 阿明（Python）","我这边下单成功，金额 173.97。","who-a"],["A · Java 同事","我这边调用同一个包，结果一模一样！","who-a"],["B · 红姐","对——差异都封在包里，前端只管调契约。","who-b"]],
+  point:"<b>知识点（06 Portability）：</b>demo_order_api 封装数据库差异；DIRECTORY 对象消除 OS 路径依赖。",
+  demo:5},
+ {ep:"EP.07",title:"排障侦探：坏数据现了形",cap:"批量加载失败？先看埋点，再看 Trace",
+  visual:`<div class="bigtype"><div class="bt" style="font-size:clamp(1.5rem,4vw,2.4rem)">MODULE<span style="color:var(--red2)">/</span>ACTION</div><div style="font-weight:900">SQL Trace · ADR · LOG ERRORS 三路证据</div><div class="mono" style="font-size:.85rem;color:#8a3b2c">ORCLCDB_ora_3510_DEMO26_SLOW_REPORT.trc</div></div>`,
+  cap:"ORA-02290 与 ORA-02291 被当场收纳",
+  dlgs:[["A · 阿明","批量加载炸了，只剩一句 ORA 错误……","who-a"],["B · 红姐","看 MODULE 埋点定位会话，再开 Trace，最后用 LOG ERRORS 把坏行单独收起来。","who-b"],["C · 小 O 龙","2 条坏数据乖乖躺在错误表里——侦探破案，不用重跑全批！","who-c"]],
+  point:"<b>知识点（07 Diagnosability）：</b>DBMS_APPLICATION_INFO 埋点、带 TRACEFILE_IDENTIFIER 的 Trace、巡检 6 项全 OK。",
+  demo:6},
+ {ep:"EP.08",title:"完美收官：两套世界与价格时光",cap:"OLTP 冲订单，DW 算报表，价格回到 2025 年 9 月 1 日",
+  visual:`<div class="bigtype"><div class="bt" style="font-size:clamp(1.5rem,4vw,2.4rem)">3NF <small>vs</small> STAR</div><div style="font-weight:900">OLTP 12 索引/6 表 · DW 7 索引/4 表</div><div class="mono" style="font-size:.85rem;color:#8a6d1f">价格：99（旧）→ 109（2025-09-01）→ 119（当前）</div></div>`,
+  cap:"窗口函数、物化视图、分区、Temporal Validity 全员到齐",
+  dlgs:[["A · 阿明","相关子查询被窗口函数一下算完了，MV 还把报表加速到 0.000ms！","who-a"],["B · 红姐","在线交易用 3NF，离线分析用星型——方向相反，各得其所。","who-b"],["C · 小 O 龙","大促平安落地。九个坑填完啦，明年见——记得先设计，再开跑！","who-c"]],
+  point:"<b>知识点（08/09）：</b>MV 查询重写 0.024→0.000 ms/call；分区裁剪当月 7,123 行；Temporal Validity 价格 99/109/119。",
+  demo:8},
+];
+
+/* ================= 跑马灯 ================= */
+(function(){
+  const items=["01 PERFORMANCE 性能是设计出来的","02 SCALABILITY 绑定变量 + 分区裁剪","03 EXTENSIBILITY 只换实现体，调用零改动","04 SECURITY 绑定 + VPD + 脱敏 + 审计","05 AVAILABILITY FLASHBACK 秒级恢复","06 PORTABILITY 一个 API 包，跨语言一致","07 DIAGNOSABILITY 埋点 + Trace + 错误日志","08 SPECIAL ENVIRONMENTS OLTP vs DW","09 SPECIAL SCENARIOS 窗口函数 · MV · Temporal","DOCKER ORACLE 19.32 · ORCLPDB1 · DEMO26"];
+  const html = items.map(t=>`<span>${t}</span><span>✦</span>`).join("");
+  document.getElementById("marqueeTrack").innerHTML = html + html;
+})();
+
+/* ================= 通用：复制 / Toast ================= */
+let toastTimer;
+function toast(msg){
+  const t=document.getElementById("toast"); t.textContent=msg; t.classList.add("show");
+  clearTimeout(toastTimer); toastTimer=setTimeout(()=>t.classList.remove("show"),2200);
+}
+async function copyText(text,msg){
+  try{ await navigator.clipboard.writeText(text); }
+  catch(e){
+    const ta=document.createElement("textarea"); ta.value=text; document.body.appendChild(ta);
+    ta.select(); try{document.execCommand("copy")}catch(_){} ta.remove();
+  }
+  toast(msg||"已复制到剪贴板");
+}
+document.querySelectorAll("[data-copy]").forEach(b=>{
+  b.addEventListener("click",()=>copyText(document.getElementById(b.dataset.copy).innerText,"环境命令已复制"));
+});
+
+/* ================= reveal & nav ================= */
+const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting)e.target.classList.add("in")}),{threshold:.08});
+document.querySelectorAll(".reveal").forEach(el=>io.observe(el));
+const navIo=new IntersectionObserver(es=>{
+  es.forEach(e=>{
+    if(e.isIntersecting){
+      document.querySelectorAll("[data-nav]").forEach(a=>a.classList.toggle("active",a.dataset.nav===e.target.id));
+    }
+  });
+},{rootMargin:"-40% 0px -55% 0px"});
+["env","comic","video","sql-lab","themes","logs","quickstart"].forEach(id=>{const el=document.getElementById(id); if(el)navIo.observe(el)});
+const toTop=document.getElementById("toTop");
+addEventListener("scroll",()=>toTop.classList.toggle("show",scrollY>700),{passive:true});
+toTop.addEventListener("click",()=>scrollTo({top:0,behavior:"smooth"}));
+
+/* ================= 漫画阅读器 ================= */
+let chap=0, autoTimer=null;
+const pv=document.getElementById("panelVisual"), pTitle=document.getElementById("panelTitle"),
+      pDlgs=document.getElementById("panelDlgs"), pPoint=document.getElementById("panelPoint"),
+      pLinks=document.getElementById("panelLinks"), thumbs=document.getElementById("thumbs");
+function thumbHTML(c,i){
+  if(c.img) return `<img src="${c.img}" alt="">`;
+  return `<div class="ph">${c.ep.replace("EP.","0")}</div>`;
+}
+COMIC.forEach((c,i)=>{
+  const b=document.createElement("button"); b.type="button"; b.className="thumb"+(i===0?" on":"");
+  b.innerHTML=`${thumbHTML(c,i)}<span>${c.ep} ${c.title.split("：")[0].split("：")[0]}</span>`;
+  b.addEventListener("click",()=>{showPanel(i);stopAuto();});
+  thumbs.appendChild(b);
+});
+function showPanel(i){
+  chap=(i+COMIC.length)%COMIC.length; const c=COMIC[chap];
+  pv.innerHTML = c.img
+    ? `<img src="${c.img}" alt="${c.alt||c.title}"><div class="panel-cap">${c.cap}</div>`
+    : `${c.visual}<div class="panel-cap">${c.cap}</div>`;
+  document.getElementById("comicEp").textContent=`${c.ep} / 08`;
+  document.getElementById("comicTitleTop").textContent=c.title;
+  document.getElementById("comicProgress").style.width=((chap+1)/COMIC.length*100)+"%";
+  document.getElementById("panelCounter").textContent=`${chap+1} / ${COMIC.length}`;
+  pTitle.textContent=c.title;
+  pDlgs.innerHTML=c.dlgs.map(d=>`<div class="dlg ${d[2]}"><b>${d[0]}</b>${d[1]}</div>`).join("");
+  pPoint.innerHTML=c.point;
+  const d=DEMOS[c.demo];
+  pLinks.innerHTML=`
+    <a href="${sqlUrl(d)}" target="_blank" rel="noopener">本集源码 ${d.file} ↗</a>
+    <a href="${docUrl(d)}" target="_blank" rel="noopener">官方文档锚点 ↗</a>
+    <a href="${logUrl(d)}" target="_blank" rel="noopener">实测日志 ${d.log} ↗</a>
+    <a href="#sql-lab" data-goto-demo="${d.no}">去实验室复现本集 ↓</a>`;
+  pLinks.querySelectorAll("[data-goto-demo]").forEach(a=>a.addEventListener("click",()=>selectDemo(+a.dataset.gotoDemo-1,false)));
+  document.getElementById("prevBtn").disabled = chap===0;
+  document.getElementById("nextBtn").textContent = chap===COMIC.length-1 ? "回到第一格 ↺" : "下一格 →";
+  thumbs.querySelectorAll(".thumb").forEach((t,j)=>t.classList.toggle("on",j===chap));
+}
+document.getElementById("prevBtn").addEventListener("click",()=>{showPanel(chap-1);stopAuto();});
+document.getElementById("nextBtn").addEventListener("click",()=>{showPanel(chap+1);stopAuto();});
+addEventListener("keydown",e=>{
+  const inComic=document.getElementById("comic").getBoundingClientRect().top<innerHeight && document.getElementById("comic").getBoundingClientRect().bottom>0;
+  if(!inComic) return;
+  if(e.key==="ArrowRight"){showPanel(chap+1);stopAuto();}
+  if(e.key==="ArrowLeft"){showPanel(chap-1);stopAuto();}
+});
+function stopAuto(){ if(autoTimer){clearInterval(autoTimer);autoTimer=null;document.getElementById("autoPlayBtn").textContent="▶ 自动播放";} }
+document.getElementById("autoPlayBtn").addEventListener("click",function(){
+  if(autoTimer){stopAuto();return;}
+  this.textContent="⏸ 暂停播放";
+  autoTimer=setInterval(()=>{ if(chap===COMIC.length-1){stopAuto();return;} showPanel(chap+1); },3400);
+});
+showPanel(0);
+
+/* ================= 视频切换 ================= */
+const VIDEOS={
+  v1:{src:"https://videos.pexels.com/video-files/7989833/7989833-hd_1920_1080_25fps.mp4",title:"花絮一 · 战情室开场",desc:"两名程序员对着同一块屏幕开工 —— 就像阿明和红姐盯着同一条慢 SQL。",sub:"字幕君：大促开始前 5 分钟，战情室的第一声键盘响。"},
+  v2:{src:"https://videos.pexels.com/video-files/8632602/8632602-uhd_3840_2160_25fps.mp4",title:"花絮二 · 专注编程中",desc:"一个人改 SQL 的日常：TO_CHAR 删除中，范围谓词写好了，索引建好了。",sub:"字幕君：142 Buffers 的函数被删掉那一刻，空气都是甜的。"},
+  v3:{src:"https://videos.pexels.com/video-files/6804128/6804128-uhd_4096_2160_25fps.mp4",title:"花絮三 · 团队头脑风暴",desc:"九大主题开会实录感：有人管性能、有人管安全、有人准备 Flashback 时光机。",sub:"字幕君：头脑风暴结论 —— 先设计，再开跑。"},
+};
+const mainVideo=document.getElementById("mainVideo"), playOverlay=document.getElementById("playOverlay");
+function playOverlayToggle(){ mainVideo.paused?mainVideo.play():mainVideo.pause(); }
+playOverlay.addEventListener("click",playOverlayToggle);
+mainVideo.addEventListener("play",()=>playOverlay.style.display="none");
+mainVideo.addEventListener("pause",()=>playOverlay.style.display="grid");
+document.getElementById("vidList").querySelectorAll(".vid-card").forEach(card=>{
+  card.addEventListener("click",()=>{
+    const v=VIDEOS[card.dataset.video]; if(!v) return;
+    document.getElementById("vidList").querySelectorAll(".vid-card").forEach(c=>c.classList.toggle("on",c===card));
+    mainVideo.querySelector("source").src=v.src; mainVideo.load();
+    document.getElementById("playerTitle").textContent=v.title;
+    document.getElementById("playerDesc").textContent=v.desc;
+    document.getElementById("subtitleBar").textContent=v.sub;
+    mainVideo.play().catch(()=>{});
+  });
+});
+
+/* ================= SQL 实验室 ================= */
+let curDemo=0, curMode="bad", running=false;
+const demoList=document.getElementById("demoList");
+DEMOS.forEach((d,i)=>{
+  const b=document.createElement("button"); b.type="button"; b.className="demo-item"+(i===0?" on":""); b.setAttribute("role","tab");
+  b.innerHTML=`<span class="no">${d.no}</span><span><b>${d.cn}</b><span>${d.en}</span></span>`;
+  b.addEventListener("click",()=>selectDemo(i,true));
+  demoList.appendChild(b);
+});
+function highlight(code){
+  let esc=code.replace(/&/g,"&amp;").replace(/</g,"&lt;");
+  esc=esc.replace(/(--[^\n]*)/g,'<span class="cm">$1</span>');
+  esc=esc.replace(/\b(SELECT|FROM|WHERE|AND|INSERT|INTO|UPDATE|SET|CREATE|REPLACE|TYPE|BODY|MERGE|VALUES|LOG|ERRORS|AS|OF|SCN)\b/g,'<span class="kw">$1</span>');
+  esc=esc.replace(/'(?:[^']|'')*'/g,m=>{return /cm/.test(m)?m:`<span class="st">${m}</span>`;});
+  return esc;
+}
+function resetRunUI(){
+  document.getElementById("badFill").style.width="0"; document.getElementById("goodFill").style.width="0";
+  document.getElementById("planBody").innerHTML=`<tr><td colspan="4" class="empty-hint">点「运行回放」后显示计划…</td></tr>`;
+  document.getElementById("resultHead").innerHTML=""; document.getElementById("resultBody").innerHTML=`<tr><td class="empty-hint">等待运行…</td></tr>`;
+  document.getElementById("labTerm").innerHTML=`<span class="c">-- 已切换主题，点「运行回放」查看 ${DEMOS[curDemo].file} 的实测输出。</span>`;
+}
+function selectDemo(i,scroll){
+  curDemo=i; const d=DEMOS[i];
+  demoList.querySelectorAll(".demo-item").forEach((el,j)=>el.classList.toggle("on",j===i));
+  document.getElementById("labEn").textContent=`${d.no} · ${d.en}`;
+  document.getElementById("labTitle").textContent=`${d.no} · ${d.cn}`;
+  document.getElementById("labSay").textContent=d.say;
+  document.getElementById("codeFname").textContent=`sql/${d.file}（节选核心片段）`;
+  document.getElementById("badBarLabel").textContent=d.badLabel;
+  document.getElementById("goodBarLabel").textContent=d.goodLabel;
+  document.getElementById("badBarVal").textContent=d.badBuf.toLocaleString()+" Buffers";
+  document.getElementById("goodBarVal").textContent=d.goodBuf.toLocaleString()+" Buffers";
+  document.getElementById("resultCaption").textContent=d.resCap;
+  document.getElementById("labLinks").innerHTML=`
+    <a href="${sqlUrl(d)}" target="_blank" rel="noopener">源码 ↗</a>
+    <a href="${docUrl(d)}" target="_blank" rel="noopener">官方文档 ↗</a>
+    <a href="${logUrl(d)}" target="_blank" rel="noopener">实测日志 ↗</a>`;
+  setMode("bad"); resetRunUI();
+  if(scroll) document.getElementById("sql-lab").scrollIntoView({behavior:"smooth",block:"start"});
+}
+function setMode(m){
+  curMode=m;
+  document.getElementById("segBad").className = m==="bad"?"on-bad":"";
+  document.getElementById("segGood").className = m==="good"?"on-good":"";
+  document.getElementById("codeView").innerHTML=highlight(m==="bad"?DEMOS[curDemo].bad:DEMOS[curDemo].good);
+}
+document.getElementById("segBad").addEventListener("click",()=>setMode("bad"));
+document.getElementById("segGood").addEventListener("click",()=>setMode("good"));
+document.getElementById("copyCodeBtn").addEventListener("click",()=>{
+  copyText(curMode==="bad"?DEMOS[curDemo].bad:DEMOS[curDemo].good,"代码已复制（核心节选，完整脚本见源码链接）");
+});
+const termEl=document.getElementById("labTerm");
+function typeLines(lines, done){
+  termEl.innerHTML=""; let i=0;
+  (function next(){
+    if(i>=lines.length){ if(done)done(); return; }
+    const span=document.createElement("span");
+    span.textContent=(i===0?"": "\n")+lines[i];
+    if(lines[i].startsWith("→")) span.className="g"; else if(/ORA-|错误|失败/.test(lines[i])) span.className="r";
+    termEl.appendChild(span); i++;
+    setTimeout(next, 420);
+  })();
+}
+document.getElementById("runBtn").addEventListener("click",function(){
+  if(running) return; running=true; this.disabled=true; this.textContent="运行中（回放实测日志）…";
+  const d=DEMOS[curDemo];
+  const maxBuf=Math.max(d.badBuf,d.goodBuf,1);
+  setTimeout(()=>{
+    document.getElementById("badFill").style.width=Math.round(d.badBuf/maxBuf*100)+"%";
+    document.getElementById("goodFill").style.width=Math.max(3,Math.round(d.goodBuf/maxBuf*100))+"%";
+  },150);
+  document.getElementById("planBody").innerHTML=d.plan.map((p,idx)=>`<tr style="opacity:0;transition:opacity .4s ${idx*0.35}s" onload=""><td class="plan-op">${p[0]} <span class="badge ${p[4]==="bad"?"b-bad":p[4]==="good"?"b-good":"b-warn"}">${p[4]==="bad"?"BAD":p[4]==="good"?"GOOD":"实测"}</span></td><td>${p[1].toLocaleString()}</td><td>${p[2]}</td><td>${p[3].toLocaleString()}</td></tr>`).join("");
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{
+    document.querySelectorAll("#planBody tr").forEach(tr=>tr.style.opacity=1);
+  }));
+  document.getElementById("resultHead").innerHTML="<tr>"+d.resHead.map(h=>`<th>${h}</th>`).join("")+"</tr>";
+  document.getElementById("resultBody").innerHTML=d.resRows.map(r=>"<tr>"+r.map(c=>`<td>${c}</td>`).join("")+"</tr>").join("");
+  typeLines(d.term,()=>{
+    document.getElementById("labStatus").textContent=`${d.log} · 已回放 · Buffers ${d.badBuf.toLocaleString()} → ${d.goodBuf.toLocaleString()}`;
+    running=false; const b=document.getElementById("runBtn"); b.disabled=false; b.textContent="▶ 再运行一次回放";
+    toast("回放完成：真实数字见日志 "+d.log);
+  });
+});
+selectDemo(0,false);
+
+/* ================= 主题卡片 ================= */
+const themeGrid=document.getElementById("themeGrid");
+DEMOS.forEach((d,i)=>{
+  const card=document.createElement("article"); card.className="theme-card reveal"; card.dataset.no=d.no;
+  card.innerHTML=`
+    <div class="en">${d.no} · ${d.en}</div>
+    <h3>${d.cn}</h3>
+    <p>${d.say.replace(/^三句话：|^四件套：/,"")}</p>
+    <div class="theme-meta"><span class="chip chip-amber">BAD ${d.badBuf.toLocaleString()} Buffers</span><span class="chip chip-teal">GOOD ${d.goodBuf.toLocaleString()} Buffers</span></div>
+    <div class="theme-links">
+      <a href="${docUrl(d)}" target="_blank" rel="noopener">官方文档 ↗</a>
+      <a href="${sqlUrl(d)}" target="_blank" rel="noopener">SQL 脚本 ↗</a>
+      <a href="${logUrl(d)}" target="_blank" rel="noopener">实测日志 ↗</a>
+      <a class="solid" href="#sql-lab" data-goto="${i}">实验室复现 ↓</a>
+    </div>`;
+  card.querySelector("[data-goto]").addEventListener("click",()=>selectDemo(i,false));
+  themeGrid.appendChild(card); io.observe(card);
+});
+
+/* ================= 日志表 ================= */
+const LOGINFO=[
+ ["01_performance.log","18,756","5","3 条 baseline 插入；BAD 全表 142 vs GOOD 索引 2 Buffers；函数索引 2；相关子查询 18；窗口 143。"],
+ ["02_scalability.log","14,146","3","字面量 300 条/0.200s vs 绑定 1 条/0.000s；分区裁剪 44 vs 全扫 1,199；并行含 PX COORDINATOR。"],
+ ["03_extensibility.log","7,558","1","ADT：CNY 417.53 → 408.83 → USD 65.53；UDF VIP 应付 46924.5→37539.5；DOMAIN INDEX 10 行。"],
+ ["04_security.log","2,802","0","授权 5 条；注入对照 1/2000/1/0；VPD 与 Redaction 启用，清理后 3 视图 VALID。"],
+ ["05_availability.log","1,838","0","下单 100001/库存 511；PAID 5000→4972→恢复 5000；巡检 3 项 OK（ORA-20051 为预期）。"],
+ ["06_portability.log","1,766","0","API 包编译成功；下单 100002（173.97）可取消；19c 双客户端输出一致。"],
+ ["07_diagnosability.log","3,362","0","埋点/Trace/ADR 全通；LOG ERRORS 收纳 2 条预期坏数据；巡检 6 行 OK。"],
+ ["08_special_environments.log","16,989","2","OLTP 计划 13 Buffers；DW 星型 20 万行 ROLLUP 1,226 Buffers；两套设计对照输出。"],
+ ["09_special_scenarios.log","47,839","4","子查询 8→窗口 2 Buffers；MV 重写 300 行/20 Buffers；当月 7,123 行；价格 99/109/119。"],
+ ["_sqlcl_console.log","115,391","—","SQLcl 完整控制台输出，与 9 份 SPOOL 日志互为对照。"],
+];
+document.getElementById("logBody").innerHTML=LOGINFO.map(r=>`<tr>
+  <td class="mono"><a class="log-link" href="${GH}/blob/main/results/docker-19c/${r[0]}" target="_blank" rel="noopener">${r[0]}</a></td>
+  <td class="mono">${r[1]}</td><td><span class="badge ${r[2]==="0"?"b-warn":"b-good"}">${r[2]} 组</span></td>
+  <td style="font-size:.88rem">${r[3]}</td>
+  <td style="white-space:nowrap"><a href="${GH}/blob/main/results/docker-19c/${r[0]}" target="_blank" rel="noopener">查看 ↗</a> · <a href="https://raw.githubusercontent.com/guestart/odfb/main/results/docker-19c/${r[0]}" target="_blank" rel="noopener">Raw</a></td>
+</tr>`).join("");
+
+/* ================= 日志生成器 ================= */
+const genSelect=document.getElementById("genSelect");
+genSelect.innerHTML=`<option value="ALL">全部 9 份（01~09 一键回放）</option>`+DEMOS.map((d,i)=>`<option value="${i}">${d.no} · ${d.cn} — ${d.log}</option>`).join("");
+let generatedText="";
+function buildLogFor(d){
+  const L=[];
+  L.push("==================================================================");
+  L.push(`ODFB 回放日志（基于 Docker Oracle 19.32 实测数字组装，非实时直连）`);
+  L.push(`脚本: sql/${d.file}   日志原件: results/docker-19c/${d.log}`);
+  L.push(`环境: condescending_thompson · oracle/database/enterprise_ru:19.32.0.0`);
+  L.push(`      PDB=ORCLPDB1 · user=demo26 · SQLcl 21.4 · NLS_LANG=AMERICAN_AMERICA.AL32UTF8`);
+  L.push("==================================================================");
+  L.push(""); L.push("---- 核心片段（节选，完整脚本见 GitHub 源码链接）----");
+  L.push(d.good); L.push("");
+  L.push("---- 真实执行计划（DISPLAY_CURSOR · ALLSTATS LAST，回放自实测日志）----");
+  d.plan.forEach(p=>L.push(`  ${p[0]}   A-Rows=${p[1]} Starts=${p[2]} Buffers=${p[3]}`));
+  L.push(""); L.push("---- 关键输出 ----");
+  d.term.forEach(t=>L.push(t));
+  L.push("");
+  L.push(`---- 验证 ----`);
+  L.push(`  BAD ${d.badBuf.toLocaleString()} Buffers → GOOD ${d.goodBuf.toLocaleString()} Buffers`);
+  L.push(`  结果摘要: ${d.resRows.map(r=>r.join(" / ")).join("；")}`);
+  L.push(`  原件直达: ${GH}/blob/main/results/docker-19c/${d.log}`);
+  L.push("==================================================================");
+  return L.join("\n");
+}
+document.getElementById("genBtn").addEventListener("click",function(){
+  const sel=genSelect.value, term=document.getElementById("genTerm"), prog=document.getElementById("genProgress"),
+        status=document.getElementById("genStatus"), btn=this;
+  btn.disabled=true; document.getElementById("downloadBtn").disabled=true; document.getElementById("copyLogBtn").disabled=true;
+  document.querySelectorAll(".check").forEach(c=>{c.classList.remove("ok");c.textContent="·";});
+  const targets = sel==="ALL" ? DEMOS : [DEMOS[+sel]];
+  const steps=[
+    "docker cp sql/. condescending_thompson:/home/oracle/sql … OK",
+    "SQLcl 21.4 静默连接 demo26@ORCLPDB1，statistics_level=ALL … OK",
+    ...targets.map(d=>`SPOOL results/docker-19c/${d.log} … ${d.logLine}`),
+    "核验：PLAN_TABLE_OUTPUT 共 15 组，含 A-Rows/Starts/Buffers … OK",
+    "核验：UTF-8 无 BOM · 不含 cannot fetch plan · invalid objects = 0 … OK",
+    "退出码 0 — 回放日志组装完成（原件见上方日志表直达链接）",
+  ];
+  term.innerHTML=""; let i=0; prog.style.width="0%";
+  document.getElementById("genTermTitle").textContent= sel==="ALL" ? "_generated_replay_all.log — 生成中…" : `_generated_${targets[0].log} — 生成中…`;
+  (function next(){
+    if(i>=steps.length){
+      generatedText = targets.map(buildLogFor).join("\n\n");
+      term.innerHTML += `\n<span class="g">✔ 已生成 ${targets.length} 份回放日志（${generatedText.length.toLocaleString()} 字符），可下载或复制。</span>`;
+      status.textContent=`完成 · ${targets.length} 份 · ${generatedText.length.toLocaleString()} 字符 · 请与仓库原件交叉核对`;
+      prog.style.width="100%";
+      document.getElementById("genTermTitle").textContent="回放日志已生成 — 可下载 .log";
+      document.getElementById("downloadBtn").disabled=false; document.getElementById("copyLogBtn").disabled=false;
+      btn.disabled=false; btn.textContent="重新生成";
+      document.querySelectorAll(".check").forEach((c,j)=>setTimeout(()=>{c.classList.add("ok");c.textContent="✓";},j*220));
+      term.scrollTop=term.scrollHeight;
+      return;
+    }
+    const line=steps[i]; const s=document.createElement("span");
+    s.textContent=(i===0?"":"\n")+line;
+    s.className = line.startsWith("✔")||line.includes("核验")?"y":"c";
+    term.appendChild(s); i++;
+    prog.style.width=Math.round(i/steps.length*100)+"%";
+    status.textContent=`生成中 ${i}/${steps.length}：${line.slice(0,42)}…`;
+    term.scrollTop=term.scrollHeight;
+    setTimeout(next, sel==="ALL"?520:380);
+  })();
+});
+document.getElementById("downloadBtn").addEventListener("click",()=>{
+  if(!generatedText) return;
+  const name = genSelect.value==="ALL" ? "odfb-replay-01-09.log" : `odfb-replay-${DEMOS[+genSelect.value].log}`;
+  const blob=new Blob([generatedText],{type:"text/plain;charset=utf-8"});
+  const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download=name; a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),2000); toast("已下载 "+name);
+});
+document.getElementById("copyLogBtn").addEventListener("click",()=>{ if(generatedText) copyText(generatedText,"回放日志已复制"); });
+document.getElementById("copyRunnerBtn").addEventListener("click",()=>{
+  copyText("powershell -NoProfile -ExecutionPolicy Bypass -File .\\tools\\run_docker_19c.ps1\n# 在项目根目录执行：生成 results/docker-19c/ 9 份日志 + _sqlcl_console.log","真实运行器命令已复制");
+});
+</script>
+<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a728038e5f48b589',t:'MTc5ODcwNjc4Nw=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a728038e5f48b589',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
