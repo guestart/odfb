@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ODFB · Oracle Design For Basics — 九大设计目标：漫画 · 视频 · SQL 实验室 · 实测日志</title>
+<meta name="description" content="guestart/odfb 的导览页：Oracle AI Database 26ai 九大设计目标的可运行 SQL 对照实验，配 10 册漫画、10 支视频，以及在本地 Docker Oracle 19c（19.32）上跑出的真实执行计划日志。">
+<meta name="theme-color" content="#070b14">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b1222'/%3E%3Ccircle cx='32' cy='32' r='19' fill='none' stroke='%23ff4d3a' stroke-width='7'/%3E%3Ccircle cx='32' cy='32' r='6' fill='%23ffc247'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=JetBrains+Mono:wght@400;600;800&family=Noto+Sans+SC:wght@400;500;700;900&family=ZCOOL+KuaiLe&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+<a class="skip" href="#main">跳到正文</a>
+
+<header class="topbar" id="topbar">
+  <div class="wrap topbar-in">
+    <a class="brand" href="#top">
+      <span class="brand-mark" aria-hidden="true"><i></i></span>
+      <span class="brand-text"><b>ODFB</b><small>Oracle Design For Basics</small></span>
+    </a>
+    <nav class="nav-links" aria-label="页面导航">
+      <a href="#comics" data-nav="comics">漫画</a>
+      <a href="#videos" data-nav="videos">视频</a>
+      <a href="#sql" data-nav="sql">SQL 实验室</a>
+      <a href="#logs" data-nav="logs">日志</a>
+      <a href="#themes" data-nav="themes">九大目标</a>
+      <a href="#env" data-nav="env">环境</a>
+      <a href="#resources" data-nav="resources">资源</a>
+    </nav>
+    <a class="btn btn-ghost btn-sm topbar-gh" href="https://github.com/guestart/odfb" target="_blank" rel="noopener">
+      <svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.42 7.42 0 0 1 2-.27c.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>
+      GitHub
+    </a>
+  </div>
+</header>
+
+<main id="main">
+
+  <!-- ============================== HERO ============================== -->
+  <section class="hero" id="top">
+    <div class="hero-bg" aria-hidden="true"></div>
+    <div class="wrap hero-grid">
+      <div class="hero-copy">
+        <p class="kicker">guestart / odfb · Oracle Design For Basics</p>
+        <h1>Oracle AI Database 26ai<br><span>九大设计目标</span> · 可运行 Demo 套件</h1>
+        <p class="lead">
+          围绕同一套电商零售订单场景，把官方文档 <em>Database Development Fundamentals → Design Basics</em> 的 9 个主题，
+          做成可运行的 SQL 对照实验（反例 vs 正例）+ 可量化验证。本页把它讲成<b>漫画</b>、拍成<b>视频</b>、做成<b>SQL 实验室</b>，
+          并附上本地 Docker Oracle 19c（19.32）里跑出来的<b>真实日志</b> —— 每个模块都有直达仓库文件的链接。
+        </p>
+        <div class="badges">
+          <span class="badge b-red">Oracle AI Database 26ai · 文档目标</span>
+          <span class="badge">Docker <b>oracle/database/enterprise_ru:19.32.0.0</b></span>
+          <span class="badge">PDB <b>ORCLPDB1</b> · 用户 <b>demo26</b></span>
+          <span class="badge b-teal">15 组真实执行计划</span>
+          <span class="badge b-amber">53 个对象 · 0 INVALID</span>
+        </div>
+        <div class="cta-row">
+          <a class="btn btn-primary" href="#sql">进入 SQL 实验室 <span aria-hidden="true">→</span></a>
+          <a class="btn btn-line" href="#comics">看漫画</a>
+          <a class="btn btn-line" href="#videos">看视频</a>
+          <a class="btn btn-ghost" href="https://github.com/guestart/odfb" target="_blank" rel="noopener">GitHub 仓库 ↗</a>
+        </div>
+        <dl class="hero-stats">
+          <div><dt>9</dt><dd>设计目标<br><small>01 ~ 09 脚本</small></dd></div>
+          <div><dt>15</dt><dd>真实执行计划<br><small>ALLSTATS LAST</small></dd></div>
+          <div><dt>10 + 10</dt><dd>漫画 + 视频<br><small>同题故事</small></dd></div>
+          <div><dt>9 + 1</dt><dd>实测日志<br><small>SQLcl 21.4</small></dd></div>
+        </dl>
+      </div>
+
+      <div class="hero-side">
+        <figure class="terminal" aria-label="19c 实测终端片段">
+          <figcaption class="term-bar">
+            <span class="dots"><i></i><i></i><i></i></span>
+            <span class="term-title">condescending_thompson · ORCLPDB1 · demo26</span>
+            <span class="live"><i></i>19c 实测</span>
+          </figcaption>
+          <pre class="term-body"><span class="t-dim">$</span> docker exec -it condescending_thompson \
+    sqlplus demo26/"Demo#2026#19c"@ORCLPDB1
+
+<span class="t-prompt">SQL&gt;</span> <span class="t-k">SELECT</span> <span class="t-c">/*+ GATHER_PLAN_STATISTICS */</span> <span class="t-f">COUNT</span>(*)
+<span class="t-prompt">  2</span> <span class="t-k">FROM</span> demo_orders
+<span class="t-prompt">  3</span> <span class="t-k">WHERE</span> order_date &gt;= <span class="t-f">TRUNC</span>(<span class="t-f">SYSDATE</span>)
+<span class="t-prompt">  4</span>   <span class="t-k">AND</span> order_date &lt;  <span class="t-f">TRUNC</span>(<span class="t-f">SYSDATE</span>) + <span class="t-n">1</span>;
+
+<span class="t-dim">| Id | Operation        | Name              | A-Rows | Buffers |</span>
+<span class="t-plan">|  3 | INDEX RANGE SCAN | DEMO_IX_ORDERS_DT |     54 |       2 |</span>
+
+  <span class="t-ok">COUNT(*)
+----------
+        54</span>
+
+<span class="t-dim">Elapsed: 00:00:00.006   sql_id=47wpsbd9v4ryx</span><span class="cursor" aria-hidden="true"></span></pre>
+          <div class="term-foot">
+            <span>真实游标计划：<code>DBMS_XPLAN.DISPLAY_CURSOR(NULL, NULL, 'ALLSTATS LAST …')</code></span>
+            <span class="term-tag">19c · 19.32 RU</span>
+          </div>
+        </figure>
+        <p class="hero-note">
+          不是 <code>EXPLAIN PLAN</code> 估算：先真实执行，再从共享池游标读 <code>A-Rows / Starts / Buffers</code>。
+          <a href="#logs">查看 15 组计划核验表 →</a>
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================== 模块导航 ============================== -->
+  <section class="modules" id="modules">
+    <div class="wrap">
+      <ol class="mod-grid">
+        <li class="mod-card">
+          <span class="mod-step">STEP 01 · 故事</span>
+          <h3>漫画故事</h3>
+          <p class="mod-count">10 <small>册 PDF · 12–13 页 / 册</small></p>
+          <p class="mod-desc">从「五毫秒订单保卫战」到「两条时间线管好历史数据」，一册讲透一个设计目标。</p>
+          <div class="mod-links">
+            <a href="#comics">进入漫画 ↓</a>
+            <a href="https://github.com/guestart/odfb/tree/main/comic_stories" target="_blank" rel="noopener">comic_stories/ ↗</a>
+          </div>
+        </li>
+        <li class="mod-card">
+          <span class="mod-step">STEP 02 · 影像</span>
+          <h3>有趣视频</h3>
+          <p class="mod-count">10 <small>支 MP4 · 3′55″–6′23″</small></p>
+          <p class="mod-desc">与漫画同名的短片版（720p / H.264），点海报即可页内播放，18.8–24.2 MB / 支。</p>
+          <div class="mod-links">
+            <a href="#videos">进入视频 ↓</a>
+            <a href="https://github.com/guestart/odfb/tree/main/videos" target="_blank" rel="noopener">videos/ ↗</a>
+          </div>
+        </li>
+        <li class="mod-card mod-hot">
+          <span class="mod-step">STEP 03 · 实验</span>
+          <h3>SQL 实验室</h3>
+          <p class="mod-count">9 <small>组反例 vs 正例</small></p>
+          <p class="mod-desc">点「运行」回放 19c 实测计划：A-Rows / Starts / Buffers 逐行落位，再看对照结论。</p>
+          <div class="mod-links">
+            <a href="#sql">进入实验室 ↓</a>
+            <a href="https://github.com/guestart/odfb/tree/main/sql" target="_blank" rel="noopener">sql/ ↗</a>
+          </div>
+        </li>
+        <li class="mod-card">
+          <span class="mod-step">STEP 04 · 证据</span>
+          <h3>生成日志</h3>
+          <p class="mod-count">9 + 1 <small>份日志 · 4,053 行</small></p>
+          <p class="mod-desc">SQLcl 21.4 在容器内采集的完整输出：15 组真实计划、0 INVALID、可全文搜索。</p>
+          <div class="mod-links">
+            <a href="#logs">进入日志 ↓</a>
+            <a href="https://github.com/guestart/odfb/tree/main/results/docker-19c" target="_blank" rel="noopener">results/docker-19c/ ↗</a>
+          </div>
+        </li>
+      </ol>
+      <p class="flow-line" aria-hidden="true"><span>漫画（故事）</span><i>→</i><span>视频（动起来）</span><i>→</i><span>SQL（做实验）</span><i>→</i><span>日志（留证据）</span></p>
+    </div>
+  </section>
+
+  <!-- ============================== 漫画 ============================== -->
+  <section class="section" id="comics">
+    <div class="wrap">
+      <header class="sec-head">
+        <p class="eyebrow">01 · COMIC STORIES</p>
+        <h2>把九大设计目标画成 <span class="hl-amber">10 册漫画</span></h2>
+        <p class="sec-lead">每册 12 页左右（第 4 册 13 页），PDF 约 16–20 MB，一册对应一个设计目标；第 10 册是主题 09 的 Temporal Validity 番外。
+          点封面<b>翻开前 3 页</b>预览，完整故事到 GitHub 打开 PDF。</p>
+      </header>
+      <div class="comic-grid" id="comicGrid"></div>
+      <p class="tip">
+        <span class="tip-i">i</span>
+        漫画是整页图片型 PDF（2688×1512），GitHub raw 以 <code>application/octet-stream</code> 返回，浏览器往往直接下载 ——
+        所以这里用仓库里的真实内页渲染预览，完整文件请点「PDF ↗」。
+        <a href="https://github.com/guestart/odfb/tree/main/comic_stories" target="_blank" rel="noopener">comic_stories/ 目录 ↗</a>
+      </p>
+    </div>
+  </section>
+
+  <!-- ============================== 视频 ============================== -->
+  <section class="section section-alt" id="videos">
+    <div class="wrap">
+      <header class="sec-head">
+        <p class="eyebrow">02 · STORY VIDEOS</p>
+        <h2>漫画动起来：<span class="hl-teal">10 支 4–6 分钟</span> 的故事短片</h2>
+        <p class="sec-lead">与漫画同名的视频版：1280×720 · H.264 + AAC，单支 18.8–24.2 MB。点海报<b>页内直接播放</b>；
+          源文件托管在 <code>raw.githubusercontent.com</code>，若浏览器拦截，播放器会给出 GitHub 链接。</p>
+      </header>
+      <div class="video-grid" id="videoGrid"></div>
+      <p class="tip">
+        <span class="tip-i">i</span>
+        首次播放需从 GitHub 拉取 18–24 MB（支持 Range 断点），网络慢时会缓冲几秒；想离线看，可在播放器下方点「下载 MP4」。
+        <a href="https://github.com/guestart/odfb/tree/main/videos" target="_blank" rel="noopener">videos/ 目录 ↗</a>
+      </p>
+    </div>
+  </section>
+
+  <!-- ============================== SQL 实验室 ============================== -->
+  <section class="section" id="sql">
+    <div class="wrap">
+      <header class="sec-head">
+        <p class="eyebrow">03 · SQL LAB</p>
+        <h2>九组「反例 → 正例」<span class="hl-red">现场对打</span></h2>
+        <p class="sec-lead">每组都是仓库里能直接跑的 SQL。点「运行」会按 19c 实测结果回放：计划行、A-Rows、Buffers 与基准耗时全部取自
+          <code>results/docker-19c</code> 的真实日志（真实游标计划，不是示意图）。数字来自「重建 demo26 → <code>00_setup</code> → 01~09 一次性跑完」的最终实测；
+          绝对值受硬件与缓存影响，请关注数量级与计划变化。</p>
+      </header>
+
+      <div class="lab-tabs" id="sqlTabs" role="tablist" aria-label="选择设计目标"></div>
+
+      <div class="lab-panel" id="sqlPanel" role="tabpanel">
+        <noscript><p class="tip">SQL 实验室需要启用 JavaScript。</p></noscript>
+      </div>
+
+      <p class="tip">
+        <span class="tip-i">i</span>
+        每个主题旁边都有直达链接：文档小节、<code>sql/0X_*.sql</code> 源脚本、<code>results/docker-19c/0X_*.log</code> 实测日志、同名漫画与视频。
+      </p>
+    </div>
+  </section>
+
+  <!-- ============================== 日志 ============================== -->
+  <section class="section section-alt" id="logs">
+    <div class="wrap">
+      <header class="sec-head">
+        <p class="eyebrow">04 · REAL LOGS</p>
+        <h2>19c Docker 实测日志：<span class="hl-amber">9 份脚本日志</span> + 1 份控制台</h2>
+        <p class="sec-lead">统一由容器内 SQLcl 21.4 采集（<code>NLS_LANG=AMERICAN_AMERICA.AL32UTF8</code>，逐个 <code>SPOOL</code> 到
+          <code>/home/oracle/results/</code>）：UTF-8 无 BOM、LF 行尾；15 组 <code>PLAN_TABLE_OUTPUT</code> 全部含 A-Rows / Starts / Buffers，没有
+          <code>cannot fetch plan</code>。下面可以直接翻原文、搜关键字。</p>
+      </header>
+
+      <ul class="verify-strip">
+        <li><b>9 + 1</b><span>份日志 · 4,053 行 · 225 KB</span></li>
+        <li><b>15</b><span>组真实执行计划（01:5 · 02:3 · 03:1 · 08:2 · 09:4）</span></li>
+        <li><b>0</b><span>个 INVALID 对象（巡检 invalid objects = 0）</span></li>
+        <li><b>0</b><span>个非预期错误（05 的 ORA-20051 与 07 的 2 条 LOG ERRORS 为演示用预期错误）</span></li>
+      </ul>
+
+      <div class="log-shell">
+        <aside class="log-side" aria-label="日志文件列表">
+          <h3 class="side-title">日志文件 <small>点击切换</small></h3>
+          <ul class="log-list" id="logList"></ul>
+        </aside>
+
+        <div class="log-main">
+          <div class="log-head">
+            <div class="log-head-meta">
+              <h3 id="logMetaName">01_performance.log</h3>
+              <p id="logMetaInfo" class="mono-dim"></p>
+            </div>
+            <div class="log-actions">
+              <a class="btn btn-sm btn-line" id="logGh" href="#" target="_blank" rel="noopener">GitHub 原文 ↗</a>
+              <a class="btn btn-sm btn-ghost" id="logRaw" href="#" target="_blank" rel="noopener">下载 raw ⤓</a>
+            </div>
+          </div>
+
+          <div class="log-tools">
+            <div class="search-wrap">
+              <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" d="M10.5 18a7.5 7.5 0 1 0 0-15 7.5 7.5 0 0 0 0 15Zm10 2.5-5.2-5.2"/></svg>
+              <input type="search" id="logSearch" placeholder="搜日志：A-Rows / ORA- / SQL_ID / Buffers …" autocomplete="off" spellcheck="false" aria-label="搜索日志内容">
+              <span class="search-count" id="logSearchCount"></span>
+              <button type="button" class="icon-btn" id="logPrev" aria-label="上一个匹配" title="上一个 (Shift+Enter)">▲</button>
+              <button type="button" class="icon-btn" id="logNext" aria-label="下一个匹配" title="下一个 (Enter)">▼</button>
+            </div>
+            <label class="outline-wrap">
+              <span>章节</span>
+              <select id="logOutline" aria-label="跳转到章节"></select>
+            </label>
+          </div>
+
+          <p class="log-key" id="logKey"></p>
+          <div class="log-view" id="logView" tabindex="0" role="region" aria-label="日志内容"></div>
+        </div>
+      </div>
+
+      <div class="plans-block">
+        <h3 class="sub-title">15 组真实执行计划核验摘要 <small>A-Rows / Buffers 取自日志原文，点行可跳到对应日志</small></h3>
+        <div class="table-scroll">
+          <table class="plans-table" id="planTable">
+            <thead>
+              <tr><th>脚本</th><th>#</th><th>计划关键行</th><th class="num">A-Rows</th><th class="num">Buffers</th></tr>
+            </thead>
+            <tbody id="planRows"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="how-block">
+        <h3 class="sub-title">日志是怎么生成的 <small>tools/run_docker_19c.ps1 · 不改源脚本</small></h3>
+        <ol class="how-steps">
+          <li><b>校验</b> 运行前后对 <code>sql/01~09</code> 源文件做 SHA-256 校验，保证不改源文件。</li>
+          <li><b>包装</b> 只在 15 组目标 SELECT 前后插入 <code>SET SERVEROUTPUT OFF/ON</code>（04~07 无需包装、逐字节相同），避免 <code>DBMS_OUTPUT</code> 轮询覆盖游标。</li>
+          <li><b>采集</b> 容器内 SQLcl 21.4 静默执行 <code>run_01_09_spool.sql</code>，每个脚本独立 <code>SPOOL</code> 成一份日志。</li>
+          <li><b>核验</b> 回拷 9 份日志：有效 UTF-8、<code>PLAN_TABLE_OUTPUT</code> 数量符合预期、每份计划含 A-Rows / Starts / Buffers、无 <code>cannot fetch plan</code>。</li>
+        </ol>
+        <p class="how-links">
+          <a href="https://github.com/guestart/odfb/blob/main/tools/run_docker_19c.ps1" target="_blank" rel="noopener">tools/run_docker_19c.ps1 ↗</a>
+          <a href="https://github.com/guestart/odfb/blob/main/tools/README.md" target="_blank" rel="noopener">tools/README.md ↗</a>
+          <a href="https://github.com/guestart/odfb/blob/main/sql/run_01_09_spool.sql" target="_blank" rel="noopener">sql/run_01_09_spool.sql ↗</a>
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================== 九大目标地图 ============================== -->
+  <section class="section" id="themes">
+    <div class="wrap">
+      <header class="sec-head">
+        <p class="eyebrow">05 · THEME MAP</p>
+        <h2>九大设计目标 <span class="hl-amber">×</span> 全部链接</h2>
+        <p class="sec-lead">一行一个主题：官方文档小节、SQL 源脚本、实测日志、同名漫画与视频，全部直达仓库文件。点「在实验室打开」可直接跳到上面第 3 节的对应实验。</p>
+      </header>
+      <div class="theme-map" id="themeMap"></div>
+    </div>
+  </section>
+
+  <!-- ============================== 环境 ============================== -->
+  <section class="section section-alt" id="env">
+    <div class="wrap">
+      <header class="sec-head">
+        <p class="eyebrow">06 · TEST ENVIRONMENT</p>
+        <h2>本地 Docker：<span class="hl-red">Oracle Database 19c EE 19.32</span></h2>
+        <p class="sec-lead">目标是 Oracle AI Database 26ai；实际验证在本地 Docker 容器里的 Oracle 19c 19.32 RU 完成，本页所有实测数字都来自这台容器。
+          26ai 的专属差异都在脚本里显式标注，19c 上自动回退。</p>
+      </header>
+
+      <div class="env-grid">
+        <div class="env-card">
+          <h3 class="sub-title">容器与连接</h3>
+          <dl class="env-facts">
+            <div><dt>容器名</dt><dd><code>condescending_thompson</code></dd></div>
+            <div><dt>镜像</dt><dd><code>oracle/database/enterprise_ru:19.32.0.0</code></dd></div>
+            <div><dt>数据库版本</dt><dd>Oracle Database 19c Enterprise Edition Release 19.0.0.0.0（19.32 RU）</dd></div>
+            <div><dt>PDB 服务</dt><dd><code>ORCLPDB1</code>（<code>sys/oracle@ORCLPDB1 as sysdba</code>）</dd></div>
+            <div><dt>连接方式</dt><dd>容器未映射 1521 端口 —— 统一 <code>docker exec</code> 进容器执行 sqlplus / SQLcl</dd></div>
+            <div><dt>演示用户</dt><dd><code>demo26</code> / <code>"Demo#2026#19c"</code>（DEFAULT TABLESPACE users）</dd></div>
+            <div><dt>日志采集</dt><dd>SQLcl 21.4 <code>/opt/oracle/product/19c/dbhome_1/bin/sql</code>，<code>NLS_LANG=AMERICAN_AMERICA.AL32UTF8</code></dd></div>
+            <div><dt>计划读取</dt><dd><code>ALTER SESSION SET statistics_level = ALL;</code> + <code>DBMS_XPLAN.DISPLAY_CURSOR(NULL, NULL, 'ALLSTATS LAST +PEEKED_BINDS +PREDICATE +COST')</code></dd></div>
+          </dl>
+        </div>
+
+        <div class="env-card">
+          <h3 class="sub-title">三步跑起来 <small>管理员 PowerShell / 容器内 SQL*Plus</small></h3>
+          <div class="cmd" data-cmd>
+            <button type="button" class="copy-btn" data-copy>复制</button>
+            <pre><span class="t-c"># 1) 把 sql 目录复制进容器</span>
+<span class="t-dim">docker</span> cp sql/. condescending_thompson:/home/oracle/sql
+
+<span class="t-c"># 2) 以 SYSDBA 连接容器内 PDB</span>
+<span class="t-dim">docker</span> exec -it condescending_thompson sqlplus sys/oracle@ORCLPDB1 as sysdba</pre>
+          </div>
+          <div class="cmd" data-cmd>
+            <button type="button" class="copy-btn" data-copy>复制</button>
+            <pre><span class="t-c">-- 3) 依次执行（00_setup 会创建 demo26、授权并自动切到 demo26）</span>
+<span class="t-prompt">SQL&gt;</span> <span class="t-k">SET</span> SERVEROUTPUT <span class="t-k">ON</span>
+<span class="t-prompt">SQL&gt;</span> <span class="t-k">SET</span> TIMING <span class="t-k">ON</span>
+<span class="t-prompt">SQL&gt;</span> @/home/oracle/sql/00_setup.sql
+<span class="t-prompt">SQL&gt;</span> @/home/oracle/sql/01_performance.sql
+<span class="t-prompt">SQL&gt;</span> @/home/oracle/sql/02_scalability.sql
+<span class="t-prompt">SQL&gt;</span> @/home/oracle/sql/03_extensibility.sql
+<span class="t-prompt">SQL&gt;</span> @/home/oracle/sql/04_security.sql
+<span class="t-prompt">SQL&gt;</span> @/home/oracle/sql/05_availability.sql
+<span class="t-prompt">SQL&gt;</span> @/home/oracle/sql/06_portability.sql
+<span class="t-prompt">SQL&gt;</span> @/home/oracle/sql/07_diagnosability.sql
+<span class="t-prompt">SQL&gt;</span> @/home/oracle/sql/08_special_environments.sql
+<span class="t-prompt">SQL&gt;</span> @/home/oracle/sql/09_special_scenarios.sql</pre>
+          </div>
+          <div class="cmd" data-cmd>
+            <button type="button" class="copy-btn" data-copy>复制</button>
+            <pre><span class="t-c"># 一键跑完 01~09 并生成 9 份完整日志（宿主机 PowerShell）</span>
+powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\run_docker_19c.ps1
+<span class="t-c"># 输出：results/docker-19c/01~09.log + _sqlcl_console.log</span></pre>
+          </div>
+          <p class="env-links">
+            <a href="https://github.com/guestart/odfb/blob/main/sql/00_setup.sql" target="_blank" rel="noopener">sql/00_setup.sql ↗</a>
+            <a href="https://github.com/guestart/odfb/blob/main/sql/99_cleanup.sql" target="_blank" rel="noopener">sql/99_cleanup.sql ↗</a>
+            <a href="https://github.com/guestart/odfb/blob/main/README.md" target="_blank" rel="noopener">README 快速开始 ↗</a>
+          </p>
+        </div>
+      </div>
+
+      <div class="env-grid env-grid-2">
+        <div class="env-card">
+          <h3 class="sub-title">演示数据规模 <small>00_setup.sql 初始化 · 确定性种子，可重复</small></h3>
+          <ul class="scale-list" id="dataScaleList"></ul>
+          <p class="scale-total">合计 <b>462,400</b> 行演示数据 · 53 个 demo26 对象 · 0 INVALID</p>
+        </div>
+
+        <div class="env-card">
+          <h3 class="sub-title">26ai 目标 vs 19c 实测 <small>脚本已内置回退</small></h3>
+          <ul class="diff-list">
+            <li><b>统一审计</b>：26ai 用 <code>CREATE AUDIT POLICY</code> 系统权限；19c 没有（ORA-00990），<code>00_setup.sql</code> 自动回退授予 <code>AUDIT_ADMIN</code> 角色。</li>
+            <li><b>Application Continuity</b>：26ai 不再支持 <code>SESSION_STATE_CONSISTENCY = STATIC</code>，改用 <code>FAILOVER_TYPE=AUTO</code> + <code>SESSION_STATE_CONSISTENCY=AUTO</code>。</li>
+            <li><b>列级授权</b>：19c 的列级 <code>GRANT SELECT</code> 不合法（ORA-00969），改用列投影视图 <code>DEMO_CUSTOMERS_READ_V</code> / <code>DEMO_CUSTOMERS_PII_V</code>。</li>
+            <li><b>PARTITION FOR</b>：19c 只接受分区键字面量，09 改用动态 SQL 生成当月首日 DATE 字面量（<code>rows_in_this_month = 7123</code>）。</li>
+            <li><b>非幂等</b>：01~09 会写基线表、建删分区、改数据；重跑前先重建 <code>demo26</code> 并重新执行 <code>00_setup.sql</code>。</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================== 资源 ============================== -->
+  <section class="section" id="resources">
+    <div class="wrap">
+      <header class="sec-head">
+        <p class="eyebrow">07 · RESOURCES</p>
+        <h2>仓库里还有这些 <span class="hl-teal">附件与工具</span></h2>
+        <p class="sec-lead">演示文稿、信息图、跨语言客户端、C 外部过程实验与清理脚本 —— 全部直达 GitHub 文件。</p>
+      </header>
+
+      <div class="res-grid">
+        <article class="res-card">
+          <h3>演示文稿 <small>slides/ · 3 份 PPTX</small></h3>
+          <ul class="res-links">
+            <li><a href="https://github.com/guestart/odfb/blob/main/slides/Oracle26ai_九大设计目标_实测展示.pptx" target="_blank" rel="noopener">Oracle26ai_九大设计目标_实测展示.pptx ↗</a></li>
+            <li><a href="https://github.com/guestart/odfb/blob/main/slides/Oracle数据库高阶设计蓝图.pptx" target="_blank" rel="noopener">Oracle数据库高阶设计蓝图.pptx ↗</a></li>
+            <li><a href="https://github.com/guestart/odfb/blob/main/slides/oracle26ai_九大设计目标_Demo套件.pptx" target="_blank" rel="noopener">oracle26ai_九大设计目标_Demo套件.pptx ↗</a></li>
+          </ul>
+          <p class="res-note">技术分享可直接复用「三句话讲法」（见 README 第四节）。</p>
+        </article>
+
+        <article class="res-card">
+          <h3>离线交互演示页 <small>web/index.html</small></h3>
+          <p class="res-note">仓库自带的单文件离线导览页，双击浏览器即可打开、无需网络。</p>
+          <ul class="res-links">
+            <li><a href="https://github.com/guestart/odfb/blob/main/web/index.html" target="_blank" rel="noopener">web/index.html ↗</a></li>
+            <li><a href="https://raw.githubusercontent.com/guestart/odfb/main/web/index.html" target="_blank" rel="noopener">raw 下载 ⤓</a></li>
+          </ul>
+        </article>
+
+        <article class="res-card">
+          <h3>跨语言客户端 <small>clients/</small></h3>
+          <p class="res-note">Python 与 Java 调用同一个 <code>demo_order_api</code> 包，输出一致（order 100002 / amount 173.97）。</p>
+          <ul class="res-links">
+            <li><a href="https://github.com/guestart/odfb/blob/main/clients/python_client.py" target="_blank" rel="noopener">clients/python_client.py ↗</a></li>
+            <li><a href="https://github.com/guestart/odfb/blob/main/clients/JavaClient.java" target="_blank" rel="noopener">clients/JavaClient.java ↗</a></li>
+          </ul>
+        </article>
+
+        <article class="res-card">
+          <h3>C 外部过程（可选实验） <small>sql/03_extproc_optional/</small></h3>
+          <p class="res-note">契约（install.sql）与实现（demo_extproc.c）分离：换共享库里的折扣算法，调用方 SQL 零改动。</p>
+          <ul class="res-links">
+            <li><a href="https://github.com/guestart/odfb/blob/main/sql/03_extproc_optional/README.md" target="_blank" rel="noopener">README.md ↗</a></li>
+            <li><a href="https://github.com/guestart/odfb/blob/main/sql/03_extproc_optional/demo_extproc.c" target="_blank" rel="noopener">demo_extproc.c ↗</a></li>
+            <li><a href="https://github.com/guestart/odfb/blob/main/sql/03_extproc_optional/install.sql" target="_blank" rel="noopener">install.sql ↗</a></li>
+          </ul>
+        </article>
+
+        <article class="res-card">
+          <h3>运行器与文档 <small>tools/ · README</small></h3>
+          <ul class="res-links">
+            <li><a href="https://github.com/guestart/odfb/blob/main/tools/run_docker_19c.ps1" target="_blank" rel="noopener">tools/run_docker_19c.ps1 ↗</a></li>
+            <li><a href="https://github.com/guestart/odfb/blob/main/tools/README.md" target="_blank" rel="noopener">tools/README.md ↗</a></li>
+            <li><a href="https://github.com/guestart/odfb/blob/main/README.md" target="_blank" rel="noopener">README.md（中文） ↗</a></li>
+            <li><a href="https://github.com/guestart/odfb/blob/main/README.en.md" target="_blank" rel="noopener">README.en.md（English） ↗</a></li>
+          </ul>
+        </article>
+
+        <article class="res-card">
+          <h3>清理与重建 <small>sql/99_cleanup.sql</small></h3>
+          <p class="res-note">清理当前 demo26 schema 下的演示对象（不会删除 00_setup 的 DBA 级对象）。重跑 01~09 前需重建用户并重跑 00_setup。</p>
+          <ul class="res-links">
+            <li><a href="https://github.com/guestart/odfb/blob/main/sql/99_cleanup.sql" target="_blank" rel="noopener">sql/99_cleanup.sql ↗</a></li>
+            <li><a href="https://github.com/guestart/odfb/blob/main/sql/run_01_09_spool.sql" target="_blank" rel="noopener">sql/run_01_09_spool.sql ↗</a></li>
+            <li><a href="https://docs.oracle.com/en/database/oracle/oracle-database/26/adfns/design_basics.html" target="_blank" rel="noopener">官方文档 Design Basics ↗</a></li>
+          </ul>
+        </article>
+      </div>
+
+      <figure class="infographic">
+        <button type="button" class="info-open" data-lightbox="assets/img/infographic.jpg" aria-label="放大查看信息图">
+          <img src="assets/img/infographic.jpg" alt="数据库架构设计原则与实践 信息图" loading="lazy" width="1600" height="900">
+          <span class="info-zoom">点击放大 ⤢</span>
+        </button>
+        <figcaption>
+          <b>infographic/数据库架构设计原则与实践.png</b>（2720×1530）——九大设计目标总览信息图。
+          <a href="https://github.com/guestart/odfb/blob/main/infographic/数据库架构设计原则与实践.png" target="_blank" rel="noopener">原图 ↗</a>
+        </figcaption>
+      </figure>
+    </div>
+  </section>
+</main>
+
+<footer class="footer">
+  <div class="wrap footer-in">
+    <div class="foot-brand">
+      <span class="brand-mark" aria-hidden="true"><i></i></span>
+      <div>
+        <b>ODFB · Oracle Design For Basics</b>
+        <p>九大设计目标的可运行 Demo 套件 —— 漫画、视频、SQL 实验与 19c 实测日志。</p>
+      </div>
+    </div>
+    <p class="foot-note">
+      本页所有实测数字均取自仓库 <code>results/docker-19c/</code> 的 Oracle 19c（19.32 RU）Docker 运行日志；
+      漫画、视频等素材版权归 <a href="https://github.com/guestart/odfb" target="_blank" rel="noopener">guestart/odfb</a> 所有，本页仅作索引与预览。
+    </p>
+    <div class="foot-links">
+      <a href="https://github.com/guestart/odfb" target="_blank" rel="noopener">GitHub 仓库 ↗</a>
+      <a href="https://github.com/guestart/odfb/blob/main/README.md" target="_blank" rel="noopener">README ↗</a>
+      <a href="#top">回到顶部 ↑</a>
+    </div>
+  </div>
+</footer>
+
+<!-- ============================== 弹层（漫画预览 / 视频播放 / 图片放大） ============================== -->
+<div class="modal" id="modal" hidden>
+  <div class="modal-backdrop" data-close></div>
+  <div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <header class="modal-head">
+      <h3 id="modalTitle"></h3>
+      <button type="button" class="modal-close" data-close aria-label="关闭">✕</button>
+    </header>
+    <div class="modal-body" id="modalBody"></div>
+    <footer class="modal-foot" id="modalFoot"></footer>
+  </div>
+</div>
+
+<script src="assets/js/data.js"></script>
+<script src="assets/js/logs.js"></script>
+<script src="assets/js/app.js"></script>
+</body>
+</html>
